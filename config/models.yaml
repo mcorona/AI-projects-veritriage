@@ -2,7 +2,9 @@
 # (see .env.example); everything else about a profile lives here. Loaded and validated by
 # src/veritriage/llm/profiles.py.
 #
-# Order of preference: local and free profiles first, paid ones only when a lab needs them.
+# Cost control: `misaipower` (the author's OmniRoute combo) is the default for development work;
+# local and free profiles are used where they are good enough; Amazon Bedrock and the Anthropic API
+# are used for the measured runs and the deployment that the published results depend on.
 # Every eval in the program runs with at least one United States model and one Chinese
 # open-weight model (curriculum/curriculum.yaml, "Models" in the radar).
 #
@@ -20,6 +22,16 @@ profiles:
     data_policy: any
     max_concurrency: 1
     timeout_s: 900
+
+  misaipower:
+    description: The author's OmniRoute combo misAIPower, routed across several providers for cost control
+    kind: openai_compat
+    base_url_env: OMNIROUTE_BASE_URL
+    api_key_env: OMNIROUTE_API_KEY
+    model_env: MISAIPOWER_MODEL
+    data_policy: synthetic-only
+    max_concurrency: 1
+    timeout_s: 300
 
   omniroute-free:
     description: Free-tier model combo behind a local OmniRoute gateway
@@ -40,6 +52,16 @@ profiles:
     data_policy: synthetic-only
     max_concurrency: 2
     timeout_s: 240
+
+  bedrock-claude:
+    description: Claude on Amazon Bedrock through the Converse API; paid, used for measured runs and deployment
+    kind: bedrock_converse
+    model_env: BEDROCK_MODEL
+    region_env: AWS_REGION
+    aws_profile_env: AWS_PROFILE
+    data_policy: any
+    max_concurrency: 2
+    timeout_s: 120
 
   anthropic:
     description: Claude through the Anthropic API; paid, used only when a lab needs it

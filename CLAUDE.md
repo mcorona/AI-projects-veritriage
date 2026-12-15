@@ -18,6 +18,22 @@ It is also a public, 20-week learning program. The syllabus lives in
 The repository is a public portfolio that will be judged by engineers, hiring managers, and contest
 reviewers. Treat every file as something a skeptical expert will read.
 
+## Daily workflow
+
+The author works in the Claude Code CLI. Each session follows the same loop, through the project's
+slash commands in `.claude/commands/`:
+
+| Command | When |
+|---|---|
+| `/start-day` | At the start of a session: where things stand, and tasks sized to today's time |
+| `/end-day` | At the end: journal entry, gates, a pull request, and the next step |
+| `/phase-check` | When a phase looks finished: deliverables and targets, with evidence |
+| `/ship-phase` | When the exit test is passed: phase note, curriculum, changelog, release |
+
+**The pace belongs to the author.** Never assume a fixed number of hours per day or week. The 15 hours
+a week in the curriculum is an estimate for planning, not a schedule; progress is measured by
+deliverables and exit tests.
+
 ## Learning contract
 
 The author is learning by building. In lab weeks:
@@ -37,6 +53,18 @@ The author is learning by building. In lab weeks:
   model names, and keys come from the environment (`.env.example` lists the variables).
 - Traces as append-only JSONL (`src/veritriage/trace.py`); OpenTelemetry arrives in Phase 1.
 - Later phases add MCP, A2A, TLA+, Cedar, Dafny, and an LTL runtime monitor, as the curriculum says.
+
+## Models, tools, and cost
+
+- **Development default: `misaipower`**, the author's OmniRoute combo, chosen for cost control. Use it
+  for day-to-day lab work; it may only see synthetic fixtures (`data_policy: synthetic-only`).
+- **Measured runs and deployment: paid services are allowed** where they make the result better and
+  more credible: Amazon Bedrock (`bedrock-claude`), Amazon Bedrock AgentCore, the Anthropic API, and
+  other tools named in the radar.
+- **Every paid run is confirmed first.** State the service, the model, the number of calls or the
+  resources, and the estimated cost, and wait for the author's yes. Cloud resources are destroyed after
+  they are measured, and the README says so.
+- The author starts Claude Code with the `claude-pro` launcher, which routes through misAIPower.
 
 ## Commands
 
@@ -69,6 +97,7 @@ make sandbox-shell     # a shell in the sandbox with this repository mounted rea
 | `specs/` | TLA+, Cedar, Dafny, and LTL specifications (Phase 4) |
 | `fixtures/` | Synthetic repositories, some intentionally vulnerable |
 | `curriculum/` | The program, its radar, and the YAML they come from |
+| `.claude/` | Claude Code settings and the daily slash commands |
 | `docs/` | Assurance case, threat model, global landscape, ADRs, journal, templates |
 
 ## Conventions

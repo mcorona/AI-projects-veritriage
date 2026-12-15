@@ -15,7 +15,7 @@ from pathlib import Path
 import yaml
 
 DEFAULT_PATH = Path(__file__).resolve().parents[3] / "config" / "models.yaml"
-KINDS = ("openai_compat", "anthropic")
+KINDS = ("openai_compat", "anthropic", "bedrock_converse")
 DATA_POLICIES = ("any", "synthetic-only")
 
 
@@ -34,6 +34,8 @@ class Profile:
     timeout_s: int
     base_url_env: str | None = None
     api_key_env: str | None = None
+    region_env: str | None = None
+    aws_profile_env: str | None = None
 
 
 @dataclass(frozen=True)
@@ -42,12 +44,14 @@ class ResolvedProfile:
     model: str
     base_url: str | None
     api_key: str | None = field(default=None, repr=False)
+    region: str | None = None
+    aws_profile: str | None = None
 
     def __repr__(self) -> str:
         key = "set" if self.api_key else "unset"
         return (
             f"ResolvedProfile(name={self.profile.name!r}, model={self.model!r}, "
-            f"base_url={self.base_url!r}, api_key={key})"
+            f"base_url={self.base_url!r}, region={self.region!r}, api_key={key})"
         )
 
 
@@ -66,6 +70,8 @@ def load_profiles(path: Path | str = DEFAULT_PATH) -> dict[str, Profile]:
             raise ProfileError(f"profile {name!r}: data_policy must be one of {DATA_POLICIES}")
         if profile.kind == "openai_compat" and not profile.base_url_env:
             raise ProfileError(f"profile {name!r}: an openai_compat profile needs base_url_env")
+        if profile.kind == "bedrock_converse" and not profile.region_env:
+            raise ProfileError(f"profile {name!r}: a bedrock_converse profile needs region_env")
         if profile.max_concurrency < 1 or profile.timeout_s < 1:
             raise ProfileError(f"profile {name!r}: max_concurrency and timeout_s must be positive")
         profiles[name] = profile
@@ -105,4 +111,7 @@ def resolve(
         model=required(profile.model_env) or "",
         base_url=required(profile.base_url_env),
         api_key=required(profile.api_key_env),
+        region=required(profile.region_env),
+        # Empty means the default credential chain (for example, a role in AWS).
+        aws_profile=env.get(profile.aws_profile_env or "", "").strip() or None,
     )
