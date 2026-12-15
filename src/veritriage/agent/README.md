@@ -82,8 +82,10 @@ requested tool, and finally `decision` and `run_end`. Steps are numbered contigu
   nothing stops it early. Container naming and cleanup arrive with Phase 1.
 - Tool output is read fully into host memory before it is clipped. A large file can cost memory for a
   few seconds. Bounded reads arrive with Phase 1.
-- The live smoke run needs the three `OMNIROUTE_*` and `MISAIPOWER_MODEL` variables in the shell, and
-  `misaipower` must support tool calls. Until that run succeeds, ADR-003 is untested end to end.
+- The live smoke run needs the three `OMNIROUTE_*` and `MISAIPOWER_MODEL` variables in the shell. It
+  passed once, on 2026-12-15: `finished`, 3 steps, 4,324 tokens, and the model found the planted
+  authorization flaw in `get_document` with its line numbers. The trace is
+  `traces/7b116b3e73c8417e81a4e508e4e25a92.jsonl` (gitignored, so the result is recorded here).
 
 ## Smoke run
 
