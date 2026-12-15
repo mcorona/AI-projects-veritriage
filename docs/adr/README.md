@@ -6,3 +6,4 @@ Each decision states what was decided, why, what it costs, and what was not chos
 |---|---|---|
 | [ADR-001](ADR-001-living-curriculum.md) | A living curriculum with a durable core and a reviewed volatile layer | Accepted |
 | [ADR-002](ADR-002-preregistered-targets.md) | Targets are fixed before anything is measured | Proposed |
+| [ADR-003](ADR-003-tool-call-protocol.md) | How the model's tool calls reach the agent loop (options drafted; the author decides) | Proposed |
