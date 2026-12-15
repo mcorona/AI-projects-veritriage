@@ -10,6 +10,7 @@ import pytest
 from veritriage.tools import Tool, ToolError
 from veritriage.tools.repo import make_tools
 from veritriage.tools.sandbox import Outcome
+from veritriage.tools.schema import check_arguments
 
 SUCCESS_WITH_NO_OUTPUT = Outcome(0, "", "")
 
@@ -74,3 +75,13 @@ def test_run_command_refuses_other_programs_and_option_like_paths(tmp_path):
         run_command.run({"program": "ls", "path": "../etc"})
 
     assert runner.calls == []  # nothing reached the sandbox
+
+
+def test_the_run_command_schema_checks_enum_values_without_a_length_limit(tmp_path):
+    schema = tool_named(make_tools(tmp_path, FakeRunner()), "run_command").spec.parameters
+
+    assert check_arguments(schema, {"program": "ls", "path": "app"}) is None
+    with pytest.raises(ToolError, match="must be one of"):
+        check_arguments(schema, {"program": "slow", "path": "app"})
+    with pytest.raises(ToolError, match="missing required"):
+        check_arguments(schema, {"path": "app"})
