@@ -254,3 +254,33 @@ def test_error_messages_never_contain_the_key_or_the_reply_body():
     with pytest.raises(ModelError) as network_error:
         offline.complete(QUESTION, [READ_FILE])
     assert KEY not in str(network_error.value)
+
+
+@pytest.mark.parametrize(
+    "tool_call",
+    [
+        {"id": "call_1", "type": "function", "function": {"name": 42, "arguments": "{}"}},
+        {
+            "id": "call_1",
+            "type": "function",
+            "function": {"name": "read_file", "arguments": {"path": "a.py"}},
+        },
+        {"id": 42, "type": "function", "function": {"name": "read_file", "arguments": "{}"}},
+        {"id": "call_1", "type": "function"},
+        "not an object",
+    ],
+)
+def test_a_tool_call_whose_fields_are_not_strings_is_refused(tool_call):
+    message = {
+        "choices": [
+            {"message": {"role": "assistant", "content": None, "tool_calls": [tool_call]}},
+        ],
+        "usage": {"total_tokens": 1},
+    }
+    client = OpenAICompatClient(
+        misaipower("http://gateway.test/v1"),
+        transport=FakeTransport(200, json.dumps(message).encode()),
+    )
+
+    with pytest.raises(ModelError, match="expected shape"):
+        client.complete(QUESTION, [READ_FILE])

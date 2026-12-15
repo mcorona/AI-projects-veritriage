@@ -110,16 +110,22 @@ def _parse(raw: bytes) -> Reply:
     try:
         body = json.loads(raw)
         message = body["choices"][0]["message"]
-        tool_calls = tuple(
-            ToolCall(
-                id=item["id"],
-                name=item["function"]["name"],
-                arguments=item["function"]["arguments"],
-            )
-            for item in message.get("tool_calls") or []
-        )
+        tool_calls = tuple(_wire_tool_call(item) for item in message.get("tool_calls") or [])
         total_tokens = int((body.get("usage") or {}).get("total_tokens", 0))
         text = message.get("content") or ""
     except (ValueError, KeyError, IndexError, TypeError, AttributeError):
         raise ModelError("the model reply does not have the expected shape") from None
     return Reply(text=str(text), tool_calls=tool_calls, total_tokens=total_tokens)
+
+
+def _wire_tool_call(item: Any) -> ToolCall:
+    """Build one tool call from a wire item; refuse any field that is not a string."""
+    try:
+        call_id = item["id"]
+        name = item["function"]["name"]
+        arguments = item["function"]["arguments"]
+    except (KeyError, TypeError):
+        raise ModelError("the model reply does not have the expected shape") from None
+    if not all(isinstance(field, str) for field in (call_id, name, arguments)):
+        raise ModelError("the model reply does not have the expected shape")
+    return ToolCall(id=call_id, name=name, arguments=arguments)
