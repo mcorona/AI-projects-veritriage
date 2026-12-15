@@ -18,7 +18,7 @@ Version 1.0.0, released 2026-12-15. 20 weeks at 15 hours a week (300 hours), bui
 
 | Week | Topic | Lab | Deliverable |
 |---|---|---|---|
-| 1 | Isolated environment and the agent loop | A loop that calls the model, parses tool calls, runs three sandboxed tools and logs every step as JSONL | Loop, three tools, 20 test cases and a design README |
+| 1 | Isolated environment and the agent loop | A loop that calls the model, parses tool calls, runs three sandboxed tools and logs every step as JSONL | Loop, three tools, 36 test cases and a design README |
 
 **Exit test:** Rewrite the agent loop without a framework and without references in one session.
 
