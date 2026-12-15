@@ -67,7 +67,7 @@ for the `openai_compat` profile kind.**
 
 Reasons:
 
-- The two development profiles, `misaipower` and `local-qwen`, are both `openai_compat`. One adapter
+- The Phase 0 profile, `misaipower`, is `openai_compat`, so one adapter
   serves every Phase 0 run.
 - The provider returns each tool call as structured fields, so the loop parses less text and needs
   fewer parser tests. Option B would make the loop's own parser a trust boundary from the first lab.

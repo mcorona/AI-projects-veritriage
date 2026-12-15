@@ -92,5 +92,5 @@ uv run python scripts/phase0_smoke.py
 ```
 
 The script runs the loop against `fixtures/phase0-demo` through `misaipower`, with the sandbox for every
-tool, and writes the trace to `runs/`. Its budgets are the values written in the script, so change them
+tool, and writes the trace to `traces/`, which `.gitignore` already excludes. Its budgets are the values written in the script, so change them
 there, not here.

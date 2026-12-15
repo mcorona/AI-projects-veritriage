@@ -9,6 +9,16 @@ package's with each phase release.
 
 ### Added
 
+- Phase 0 agent loop (`veritriage.agent.loop`): calls the model, runs the tools it asks for after an
+  allow-list and schema check, stops on a step or token budget, and traces every step.
+- Phase 0 tools (`veritriage.tools`): `read_file`, `search_code` and `run_command`, each run through
+  `sandbox/run.sh` with an argument list, never a shell. Paths are confined to the repository, and a
+  symbolic link that leaves it is refused.
+- Adapter for OpenAI-compatible endpoints (`veritriage.llm.openai_compat`), used by `misaipower`:
+  standard library only, redirects not followed, replies size-limited, and errors never carry the key.
+- `scripts/phase0_smoke.py` and the synthetic demo repository `fixtures/phase0-demo`.
+- ADR-003 records a proposed decision: tool calls use the provider's native structured format.
+
 - Model profile `misaipower` (the author's OmniRoute combo) as the development default, for cost
   control; `bedrock-claude` for Claude on Amazon Bedrock in the measured runs and the deployment.
   Paid runs are confirmed with an estimated cost first (CLAUDE.md, "Models, tools, and cost").
