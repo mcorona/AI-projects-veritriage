@@ -11,11 +11,13 @@ from veritriage.tools import Tool, ToolError
 from veritriage.tools.repo import make_tools
 from veritriage.tools.sandbox import Outcome
 
+SUCCESS_WITH_NO_OUTPUT = Outcome(0, "", "")
+
 
 class FakeRunner:
     """Records every argument list the tools send to the sandbox, and returns a fixed outcome."""
 
-    def __init__(self, outcome: Outcome = Outcome(0, "", "")) -> None:
+    def __init__(self, outcome: Outcome = SUCCESS_WITH_NO_OUTPUT) -> None:
         self.outcome = outcome
         self.calls: list[tuple[Path, list[str]]] = []
 
@@ -41,7 +43,8 @@ def test_read_file_and_search_code_run_in_the_sandbox_with_argument_lists(tmp_pa
     assert read_argv == ["cat", "--", "/workspace/src/app.py"]
     _, search_argv = runner.calls[1]
     assert search_argv[0] == "rg" and "--fixed-strings" in search_argv
-    assert search_argv[search_argv.index("--") + 1] == "eval("  # the pattern cannot become an option
+    # The pattern follows "--", so it cannot be read as an option.
+    assert search_argv[search_argv.index("--") + 1] == "eval("
     assert search_argv[-1] == "/workspace"
 
 

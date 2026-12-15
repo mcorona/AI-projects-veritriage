@@ -1,4 +1,4 @@
-"""The OpenAI-compatible adapter: the request it sends, the reply it reads, and what it never leaks."""
+"""The OpenAI-compatible adapter: the request, the reply, and what it never leaks."""
 
 from __future__ import annotations
 
@@ -103,7 +103,8 @@ def test_builds_the_request_and_maps_tool_calls_and_tokens():
     sent = json.loads(body)
     assert sent["model"] == "test-model"
     assert sent["tools"][0]["function"]["name"] == "read_file"
-    assert result.tool_calls == (ToolCall(id="call_1", name="read_file", arguments='{"path": "a.py"}'),)
+    expected = ToolCall(id="call_1", name="read_file", arguments='{"path": "a.py"}')
+    assert result.tool_calls == (expected,)
     assert result.total_tokens == 42
 
 
