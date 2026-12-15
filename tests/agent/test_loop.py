@@ -1,4 +1,4 @@
-"""The agent loop: budgets, the tool boundary, and the trace. A scripted model stands in for the gateway."""
+"""The agent loop: budgets, the tool boundary and the trace, with a scripted model."""
 
 from __future__ import annotations
 
