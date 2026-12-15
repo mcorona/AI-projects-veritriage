@@ -1,0 +1,69 @@
+"""The Phase 0 tools: what reaches the sandbox, what a failure looks like, and what is refused."""
+
+from __future__ import annotations
+
+from collections.abc import Sequence
+from pathlib import Path
+
+import pytest
+
+from veritriage.tools import Tool, ToolError
+from veritriage.tools.repo import make_tools
+from veritriage.tools.sandbox import Outcome
+
+
+class FakeRunner:
+    """Records every argument list the tools send to the sandbox, and returns a fixed outcome."""
+
+    def __init__(self, outcome: Outcome = Outcome(0, "", "")) -> None:
+        self.outcome = outcome
+        self.calls: list[tuple[Path, list[str]]] = []
+
+    def run(self, repo: Path, argv: Sequence[str]) -> Outcome:
+        self.calls.append((repo, list(argv)))
+        return self.outcome
+
+
+def tool_named(tools: list[Tool], name: str) -> Tool:
+    return next(tool for tool in tools if tool.spec.name == name)
+
+
+def test_read_file_and_search_code_run_in_the_sandbox_with_argument_lists(tmp_path):
+    runner = FakeRunner(Outcome(0, "print('hi')\n", ""))
+    tools = make_tools(tmp_path, runner)
+
+    content = tool_named(tools, "read_file").run({"path": "src/app.py"})
+    tool_named(tools, "search_code").run({"pattern": "eval("})
+
+    assert content == "print('hi')\n"
+    repo, read_argv = runner.calls[0]
+    assert repo == tmp_path.resolve()
+    assert read_argv == ["cat", "--", "/workspace/src/app.py"]
+    _, search_argv = runner.calls[1]
+    assert search_argv[0] == "rg" and "--fixed-strings" in search_argv
+    assert search_argv[search_argv.index("--") + 1] == "eval("  # the pattern cannot become an option
+    assert search_argv[-1] == "/workspace"
+
+
+def test_sandbox_failures_are_errors_but_a_search_with_no_match_is_not(tmp_path):
+    read = tool_named(make_tools(tmp_path, FakeRunner(Outcome(1, "", "no such file"))), "read_file")
+    with pytest.raises(ToolError):
+        read.run({"path": "missing.py"})
+
+    no_match = Outcome(1, "", "")  # ripgrep exits 1 when nothing matches
+    search = tool_named(make_tools(tmp_path, FakeRunner(no_match)), "search_code")
+    assert search.run({"pattern": "absent"}) == "no matches"
+
+
+def test_run_command_refuses_other_programs_and_option_like_paths(tmp_path):
+    runner = FakeRunner()
+    run_command = tool_named(make_tools(tmp_path, runner), "run_command")
+
+    with pytest.raises(ToolError):
+        run_command.run({"program": "rm", "path": "src"})
+    with pytest.raises(ToolError):
+        run_command.run({"program": "ls", "path": "-rf"})
+    with pytest.raises(ToolError):
+        run_command.run({"program": "ls", "path": "../etc"})
+
+    assert runner.calls == []  # nothing reached the sandbox
