@@ -1,7 +1,8 @@
-"""The OpenAI-compatible adapter: the request, the reply, and what it never leaks."""
+"""The OpenAI-compatible adapter: the request, the reply, the limits, and what it never leaks."""
 
 from __future__ import annotations
 
+import dataclasses
 import http.server
 import json
 import threading
@@ -12,7 +13,7 @@ from typing import Any
 import pytest
 
 from veritriage.llm.client import Message, ModelError, ToolCall, ToolSpec
-from veritriage.llm.openai_compat import OpenAICompatClient
+from veritriage.llm.openai_compat import MAX_RESPONSE_BYTES, OpenAICompatClient
 from veritriage.llm.profiles import ResolvedProfile, load_profiles, resolve
 
 KEY = "sk-test-KEY-123"
@@ -31,6 +32,18 @@ def misaipower(base_url: str) -> ResolvedProfile:
         "MISAIPOWER_MODEL": "test-model",
     }
     return resolve(load_profiles()["misaipower"], env=env, synthetic_target=True)
+
+
+def misaipower_without_key(base_url: str) -> ResolvedProfile:
+    """misAIPower's own profile with no key, to exercise the branch that sends no header."""
+    return dataclasses.replace(misaipower(base_url), api_key=None)
+
+
+def reply_body(content: str = "ok", usage: int | None = None) -> bytes:
+    body: dict[str, Any] = {"choices": [{"message": {"role": "assistant", "content": content}}]}
+    if usage is not None:
+        body["usage"] = {"total_tokens": usage}
+    return json.dumps(body).encode("utf-8")
 
 
 class FakeTransport:
@@ -62,7 +75,7 @@ def local_server(handler: type[http.server.BaseHTTPRequestHandler]) -> Iterator[
 
 
 def silent(handler: type[http.server.BaseHTTPRequestHandler]) -> type:
-    """Keep the test output clean: the handlers below do not log each request."""
+    """Keep test output clean: the handlers below do not log each request."""
 
     class Quiet(handler):  # type: ignore[valid-type,misc]
         def log_message(self, format: str, *args: Any) -> None:
@@ -92,8 +105,18 @@ def test_builds_the_request_and_maps_tool_calls_and_tokens():
     }
     transport = FakeTransport(200, json.dumps(reply).encode())
     client = OpenAICompatClient(misaipower("http://gateway.test/v1"), transport=transport)
+    conversation = [
+        Message(role="system", content="You review code."),
+        Message(role="user", content="Review this repository."),
+        Message(
+            role="assistant",
+            content="",
+            tool_calls=(ToolCall(id="call_0", name="read_file", arguments='{"path": "a.py"}'),),
+        ),
+        Message(role="tool", content="print('hi')", tool_call_id="call_0"),
+    ]
 
-    result = client.complete(QUESTION, [READ_FILE])
+    result = client.complete(conversation, [READ_FILE])
 
     assert transport.request is not None
     url, headers, body, timeout_s = transport.request
@@ -103,8 +126,16 @@ def test_builds_the_request_and_maps_tool_calls_and_tokens():
     sent = json.loads(body)
     assert sent["model"] == "test-model"
     assert sent["tools"][0]["function"]["name"] == "read_file"
+    assert sent["messages"][2]["tool_calls"][0]["id"] == "call_0"
+    assert sent["messages"][2]["tool_calls"][0]["function"]["arguments"] == '{"path": "a.py"}'
+    assert sent["messages"][3] == {
+        "role": "tool",
+        "tool_call_id": "call_0",
+        "content": "print('hi')",
+    }
     expected = ToolCall(id="call_1", name="read_file", arguments='{"path": "a.py"}')
     assert result.tool_calls == (expected,)
+    assert result.text == ""  # a null content field becomes empty text
     assert result.total_tokens == 42
 
 
@@ -145,6 +176,65 @@ def test_does_not_follow_redirects_so_the_key_stays_with_the_host():
     assert target_hits == []
 
 
+def test_the_real_http_path_refuses_replies_over_the_size_limit():
+    class Oversized(http.server.BaseHTTPRequestHandler):
+        def do_POST(self) -> None:
+            self.rfile.read(int(self.headers.get("Content-Length", 0)))
+            body = b" " * (MAX_RESPONSE_BYTES + 1)
+            self.send_response(200)
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+    with local_server(silent(Oversized)) as url:
+        client = OpenAICompatClient(misaipower(url + "/v1"))
+        with pytest.raises(ModelError, match="size limit"):
+            client.complete(QUESTION, [READ_FILE])
+
+
+def test_accepts_a_reply_of_exactly_the_size_limit():
+    body = reply_body("ok")
+    padded = body + b" " * (MAX_RESPONSE_BYTES - len(body))  # trailing spaces are valid JSON
+    client = OpenAICompatClient(
+        misaipower("http://gateway.test/v1"), transport=FakeTransport(200, padded)
+    )
+
+    assert client.complete(QUESTION, [READ_FILE]).text == "ok"
+
+
+def test_refuses_every_status_outside_the_2xx_range():
+    for status in (199, 300, 404):
+        client = OpenAICompatClient(
+            misaipower("http://gateway.test/v1"),
+            transport=FakeTransport(status, reply_body()),
+        )
+        with pytest.raises(ModelError, match=f"HTTP {status}"):
+            client.complete(QUESTION, [READ_FILE])
+
+
+def test_a_profile_without_a_key_sends_no_authorization_header():
+    transport = FakeTransport(200, reply_body("ok"))
+    client = OpenAICompatClient(
+        misaipower_without_key("http://gateway.test/v1"), transport=transport
+    )
+
+    client.complete(QUESTION, [READ_FILE])
+
+    assert transport.request is not None
+    _, headers, _, _ = transport.request
+    assert "Authorization" not in headers
+
+
+def test_a_reply_without_usage_counts_zero_tokens():
+    client = OpenAICompatClient(
+        misaipower("http://gateway.test/v1"), transport=FakeTransport(200, reply_body("done"))
+    )
+
+    result = client.complete(QUESTION, [READ_FILE])
+
+    assert (result.text, result.total_tokens) == ("done", 0)
+
+
 def test_error_messages_never_contain_the_key_or_the_reply_body():
     failing = FakeTransport(500, f'{{"error": "bad key {KEY}"}}'.encode())
     client = OpenAICompatClient(misaipower("http://gateway.test/v1"), transport=failing)
@@ -153,6 +243,12 @@ def test_error_messages_never_contain_the_key_or_the_reply_body():
         client.complete(QUESTION, [READ_FILE])
     assert KEY not in str(http_error.value)
     assert "bad key" not in str(http_error.value)
+
+    malformed = FakeTransport(200, f"not json, key {KEY}".encode())
+    shape = OpenAICompatClient(misaipower("http://gateway.test/v1"), transport=malformed)
+    with pytest.raises(ModelError) as shape_error:
+        shape.complete(QUESTION, [READ_FILE])
+    assert KEY not in str(shape_error.value)
 
     offline = OpenAICompatClient(misaipower("http://gateway.test/v1"), transport=unreachable)
     with pytest.raises(ModelError) as network_error:

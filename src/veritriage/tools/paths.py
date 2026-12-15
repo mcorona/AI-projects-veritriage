@@ -16,8 +16,8 @@ MAX_PATH_CHARS = 255
 
 def confine(root: Path, relative: str) -> str:
     """Return `relative` as a clean POSIX path under `root`, or raise ToolError."""
-    if not 0 < len(relative) <= MAX_PATH_CHARS:
-        raise ToolError(f"path must be 1 to {MAX_PATH_CHARS} characters")
+    if len(relative) > MAX_PATH_CHARS:
+        raise ToolError(f"path must be at most {MAX_PATH_CHARS} characters")
     if "\x00" in relative or "\\" in relative:
         raise ToolError("path must not contain NUL bytes or backslashes")
     posix = PurePosixPath(relative)

@@ -41,7 +41,7 @@ def _default_transport(
         with _OPENER.open(request, timeout=timeout_s) as response:
             return response.status, response.read(MAX_RESPONSE_BYTES + 1)
     except urllib.error.HTTPError as error:
-        return error.code, error.read(MAX_RESPONSE_BYTES + 1)
+        return error.code, b""  # the body of an error reply is never used, so it is not read
 
 
 class OpenAICompatClient:

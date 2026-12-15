@@ -8,7 +8,7 @@ from typing import Any
 
 import pytest
 
-from veritriage.agent.loop import Budget, RunResult, run_agent
+from veritriage.agent.loop import MAX_TOOL_OUTPUT_CHARS, Budget, RunResult, run_agent
 from veritriage.llm.client import Message, Reply, ToolCall, ToolSpec
 from veritriage.tools import Tool, ToolError
 from veritriage.trace import TraceWriter, read_trace
@@ -17,6 +17,12 @@ READ_FILE_SCHEMA: dict[str, Any] = {
     "type": "object",
     "properties": {"path": {"type": "string", "maxLength": 255}},
     "required": ["path"],
+    "additionalProperties": False,
+}
+DEPTH_SCHEMA: dict[str, Any] = {
+    "type": "object",
+    "properties": {"depth": {"type": "string", "maxLength": 4, "enum": ["fast", "deep"]}},
+    "required": ["depth"],
     "additionalProperties": False,
 }
 
@@ -73,7 +79,8 @@ def tool_messages(conversation: Sequence[Message]) -> list[Message]:
 def test_finishes_when_the_model_answers_without_a_tool_call(tmp_path):
     client = ScriptedClient([answer("No injection found.")])
 
-    result, _ = run_loop(client, [], Budget(max_steps=3, max_tokens=1_000), tmp_path)
+    # One step and exactly the token budget are both allowed: the limits are inclusive.
+    result, _ = run_loop(client, [], Budget(max_steps=1, max_tokens=10), tmp_path)
 
     assert result == RunResult(outcome="finished", answer="No injection found.", steps=1, tokens=10)
 
@@ -86,13 +93,16 @@ def test_runs_a_requested_tool_and_returns_its_result_to_the_model(tmp_path):
 
     assert received == [{"path": "app.py"}]
     assert result.outcome == "finished"
-    [reply] = [m for m in client.seen[1] if m.role == "tool"]
+    [reply] = tool_messages(client.seen[1])
     assert (reply.tool_call_id, reply.content) == ("c1", "print('hi')")
 
 
 def test_stops_at_the_step_budget_and_rejects_an_empty_budget(tmp_path):
     with pytest.raises(ValueError):
         Budget(max_steps=0, max_tokens=1)
+    with pytest.raises(ValueError):
+        Budget(max_steps=1, max_tokens=0)
+    assert Budget(max_steps=1, max_tokens=1).max_tokens == 1  # the smallest valid budget
     tool, _ = read_tool()
     client = ScriptedClient([call("read_file", '{"path": "a"}')] * 2)
 
@@ -133,34 +143,42 @@ def test_refuses_a_tool_outside_the_allow_list(tmp_path):
 
 def test_refuses_arguments_that_are_not_an_object_or_break_the_schema(tmp_path):
     tool, received = read_tool()
+    depth = Tool(
+        spec=ToolSpec(name="set_depth", description="Set the depth.", parameters=DEPTH_SCHEMA),
+        run=lambda arguments: "set",
+    )
     bad_arguments = [
         "[1, 2]",  # not an object
         '{"path":',  # not JSON
         '{"path": 5}',  # wrong type
         '{"path": "a", "extra": true}',  # undeclared field
-        '{"path": "' + "a" * 300 + '"}',  # longer than the schema allows
+        '{"path": "' + "a" * 256 + '"}',  # one character over the limit
     ]
     replies = [call("read_file", text, call_id=f"c{i}") for i, text in enumerate(bad_arguments)]
-    client = ScriptedClient([*replies, answer("Gave up.")])
+    replies.append(call("set_depth", '{"depth": "slow"}', call_id="c5"))  # not in the enum
+    replies.append(call("read_file", '{"path": "' + "a" * 255 + '"}', call_id="c6"))  # at the limit
+    client = ScriptedClient([*replies, answer("Done.")])
 
-    result, _ = run_loop(client, [tool], Budget(max_steps=10, max_tokens=10_000), tmp_path)
+    result, _ = run_loop(client, [tool, depth], Budget(max_steps=20, max_tokens=10_000), tmp_path)
 
-    assert received == []
     assert result.outcome == "finished"
-    refusals = tool_messages(client.seen[-1])
-    assert len(refusals) == len(bad_arguments)
-    assert all(message.content.startswith("error:") for message in refusals)
+    assert received == [{"path": "a" * 255}]  # only the valid call ran
+    outputs = [message.content for message in tool_messages(client.seen[-1])]
+    assert len([output for output in outputs if output.startswith("error:")]) == 6
+    assert outputs[-1] == "print('hi')"
 
 
 def test_returns_a_tool_failure_to_the_model_and_continues(tmp_path):
     tool, _ = read_tool(failure="path leaves the repository")
     client = ScriptedClient([call("read_file", '{"path": "a"}'), answer("Could not read it.")])
 
-    result, _ = run_loop(client, [tool], Budget(max_steps=3, max_tokens=1_000), tmp_path)
+    result, path = run_loop(client, [tool], Budget(max_steps=3, max_tokens=1_000), tmp_path)
 
     assert result.outcome == "finished"
     [reply] = tool_messages(client.seen[1])
     assert reply.content == "error: path leaves the repository"
+    [traced] = [event for event in read_trace(path) if event.kind == "tool_result"]
+    assert traced.payload["ok"] is False
 
 
 def test_truncates_large_tool_output_before_the_model_and_the_trace_see_it(tmp_path):
@@ -171,9 +189,20 @@ def test_truncates_large_tool_output_before_the_model_and_the_trace_see_it(tmp_p
 
     [reply] = tool_messages(client.seen[1])
     assert len(reply.content) < 10_000
-    assert "truncated" in reply.content
+    assert "[truncated: 6000 more characters]" in reply.content
     [traced] = [event for event in read_trace(path) if event.kind == "tool_result"]
     assert traced.payload["output"] == reply.content
+
+
+def test_leaves_output_at_exactly_the_limit_unclipped(tmp_path):
+    output = "y" * MAX_TOOL_OUTPUT_CHARS
+    tool, _ = read_tool(output=output)
+    client = ScriptedClient([call("read_file", '{"path": "exact"}'), answer("Read it.")])
+
+    run_loop(client, [tool], Budget(max_steps=3, max_tokens=1_000), tmp_path)
+
+    [reply] = tool_messages(client.seen[1])
+    assert reply.content == output
 
 
 def test_records_each_step_in_order_in_the_trace(tmp_path):
@@ -193,4 +222,5 @@ def test_records_each_step_in_order_in_the_trace(tmp_path):
         "run_end",
     ]
     assert [event.step for event in events] == list(range(len(events)))
+    assert [event.payload["ok"] for event in events if event.kind == "tool_result"] == [True]
     assert events[-1].payload == {"outcome": "ok"}

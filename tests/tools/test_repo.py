@@ -50,8 +50,12 @@ def test_read_file_and_search_code_run_in_the_sandbox_with_argument_lists(tmp_pa
 
 def test_sandbox_failures_are_errors_but_a_search_with_no_match_is_not(tmp_path):
     read = tool_named(make_tools(tmp_path, FakeRunner(Outcome(1, "", "no such file"))), "read_file")
-    with pytest.raises(ToolError):
+    with pytest.raises(ToolError, match="no such file"):
         read.run({"path": "missing.py"})
+
+    silent = tool_named(make_tools(tmp_path, FakeRunner(Outcome(2, "", ""))), "read_file")
+    with pytest.raises(ToolError, match="exit status 2"):  # no stderr still says what happened
+        silent.run({"path": "missing.py"})
 
     no_match = Outcome(1, "", "")  # ripgrep exits 1 when nothing matches
     search = tool_named(make_tools(tmp_path, FakeRunner(no_match)), "search_code")
