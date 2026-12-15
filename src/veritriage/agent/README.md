@@ -52,7 +52,8 @@ structured format, through the `openai_compat` adapter.
   text is not returned.
 - A run ends with one of three outcomes, recorded in a `decision` event:
   - `finished`: the model replied without a tool call; its text is the answer.
-  - `step_budget`: the model used every step and still asked for a tool.
+  - `step_budget`: the model used every step and still asked for a tool. Its tool calls do not run,
+    because no model call is left to read their results.
   - `token_budget`: the next reply would have exceeded the token budget.
 
 A model error (HTTP failure, malformed reply) is not a stop condition. It propagates out of
