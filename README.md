@@ -5,6 +5,7 @@
 [![Python 3.12](https://img.shields.io/badge/python-3.12-blue.svg)](.python-version)
 [![Program](https://img.shields.io/badge/program-v1.0.0-informational.svg)](curriculum/README.md)
 [![Status](https://img.shields.io/badge/status-Phase%200%20of%205-orange.svg)](#the-program)
+[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/mcorona/AI-projects-veritriage)
 
 > **AI agents that patch code must be safe even when the model is not.** VeriTriage is a multi-agent
 > vulnerability-triage system designed to be *evaluated*, *attacked*, and *formally verified*, and to
@@ -74,14 +75,16 @@ flowchart LR
 
 ## Verify it yourself
 
-Everything in this repository can be checked in a few minutes, with no model, key or cloud account.
-Requires [`uv`](https://docs.astral.sh/uv/) (it fetches Python 3.12).
+Everything in this repository can be checked in a few minutes, with no model, key, or cloud account.
+Requires [`uv`](https://docs.astral.sh/uv/) (it fetches Python 3.12) and Docker, or open it in
+GitHub Codespaces with the badge above, where both are preinstalled.
 
 ```bash
 git clone https://github.com/mcorona/AI-projects-veritriage.git && cd AI-projects-veritriage
-make test               # the suite: trace recorder, secret redaction, curriculum validation and drift
-make curriculum-check   # the syllabus, radar and progress table match their single source
-make review             # radar entries past their review date (none at release)
+make setup              # Python environment, a local .env, the sandbox image, and a readiness report
+make test               # trace recorder, secret redaction, model profiles, curriculum validation and drift
+make sandbox-check      # every isolation property of the sandbox, verified from inside it
+make curriculum-check   # the syllabus, radar, and progress table match their single source
 ```
 
 What to look for:
@@ -92,7 +95,10 @@ What to look for:
   keys and passwords at any depth of a payload and checks that none reaches the file.
 - **Claims are separated from evidence.** The [threat model](docs/threat-model.md) and the
   [assurance case](docs/assurance-case.md) mark every control as planned until its test or proof passes.
-- **CI needs no secret.** Lint, tests, the curriculum check, and the security gates of
+- **The sandbox proves its own isolation.** [`sandbox/check.py`](sandbox/check.py) runs inside the
+  container and fails unless the network is unreachable, the root filesystem is read-only, the user is
+  not root, and every Linux capability is dropped. CI runs it on every pull request.
+- **CI needs no secret.** Lint, tests, the curriculum check, the sandbox check, and the security gates of
   [sec-mode](https://github.com/mcorona/sec-mode) (Semgrep, gitleaks) run on every pull request; every
   third-party action is pinned to a commit, and Dependabot keeps them current.
 
@@ -162,7 +168,12 @@ crosswalks each control to OWASP, NIST and the TC260 agent annex.
 | [`docs/global-landscape.md`](docs/global-landscape.md) | United States, China and Europe, mapped to the program |
 | [`docs/adr/`](docs/adr/README.md) | Decisions: what, why, what it costs, and what was not chosen |
 | [`curriculum/`](curriculum/README.md) | The program, its technology radar, and the YAML they come from |
-| [`src/veritriage/`](src/veritriage/) | The system; today, the trace recorder that every later phase reads |
+| [`src/veritriage/`](src/veritriage/) | The system: agents, tools, model access, and the trace recorder |
+| [`sandbox/`](sandbox/README.md) | The isolation boundary for untrusted code, and its self-check |
+| [`config/models.yaml`](config/models.yaml) | Model profiles, each with a data policy that the code enforces |
+| [`evals/`](evals/README.md), [`redteam/`](redteam/README.md), [`specs/`](specs/README.md) | Evaluations, attacks, and formal specifications, as their phases arrive |
+| [`docs/journal/`](docs/journal/README.md) | The weekly log of the program, built in public |
+| [`CLAUDE.md`](CLAUDE.md) | How coding agents work in this repository: learning contract, conventions, hard rules |
 | [`scripts/curriculum.py`](scripts/curriculum.py) | Validation, generation and the quarterly review |
 | [`.github/workflows/`](.github/workflows/) | CI and the scheduled curriculum review |
 

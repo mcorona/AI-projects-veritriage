@@ -9,6 +9,20 @@ package's with each phase release.
 
 ### Added
 
+- Phase 0 environment: `make setup`, `make doctor`, a dev container for GitHub Codespaces, and
+  `.env.example` with the variables of every model profile.
+- `sandbox/`: a Docker sandbox run with no network, a read-only root filesystem, a non-root user, no
+  Linux capabilities and no privilege escalation; `sandbox/check.py` verifies each property from
+  inside the container, and a new CI job runs it on every pull request.
+- `config/models.yaml` and `veritriage.llm.profiles`: model profiles resolved from the environment,
+  with a data policy that refuses to send real code to `synthetic-only` profiles, and keys hidden
+  from `repr`.
+- `CLAUDE.md`: the learning contract, conventions, writing standard and hard rules for coding agents;
+  `.claude/settings.json` denies reading `.env` and asks before pushing or merging.
+- Folders for every later phase (`evals/`, `redteam/`, `specs/`, `fixtures/`, `docs/journal/`), each
+  with a guide to what it will hold and the rules that apply.
+- Dependabot now also updates the sandbox base image, with the same 7-day cooldown.
+
 - Program 1.0.0: six phases over 20 weeks, each with a durable core, weekly labs and an exit test.
 - The living curriculum (ADR-001): `curriculum/curriculum.yaml` generates the syllabus, the technology
   radar and the README progress table; CI fails on drift and warns on overdue entries; a scheduled

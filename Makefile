@@ -1,4 +1,17 @@
-.PHONY: test lint format curriculum curriculum-check review
+.PHONY: setup doctor test lint format curriculum curriculum-check review sandbox-build sandbox-check sandbox-shell
+
+SANDBOX_IMAGE ?= veritriage-sandbox:local
+
+# One-time setup: Python environment, a local .env, and the sandbox image.
+setup:
+	uv sync
+	@test -f .env || cp .env.example .env
+	$(MAKE) sandbox-build
+	@./scripts/doctor.sh
+
+# What is installed, what is missing, and which model endpoints are reachable.
+doctor:
+	@./scripts/doctor.sh
 
 test:
 	uv run pytest
@@ -20,3 +33,14 @@ curriculum-check:
 # Lists the radar entries past their review date.
 review:
 	uv run python scripts/curriculum.py stale
+
+sandbox-build:
+	docker build -t $(SANDBOX_IMAGE) sandbox
+
+# Runs the sandbox self-check: every isolation property must PASS (sandbox/README.md).
+sandbox-check:
+	VERITRIAGE_SANDBOX_IMAGE=$(SANDBOX_IMAGE) ./sandbox/run.sh .
+
+# An interactive shell in the sandbox, with this repository mounted read-only at /workspace.
+sandbox-shell:
+	VERITRIAGE_SANDBOX_IMAGE=$(SANDBOX_IMAGE) ./sandbox/run.sh . bash
