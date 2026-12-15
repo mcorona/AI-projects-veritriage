@@ -5,6 +5,13 @@
   that builds it ships, and *verified* only when the test or proof in the last column passes in CI.
   The table is updated at the end of each phase; nothing is marked verified without its evidence.
 
+| Control | Status | Evidence |
+|---|---|---|
+| Sandbox baseline: no network, read-only root filesystem, non-root user, no capabilities, no privilege escalation | Verified | `make sandbox-check`, run by the `sandbox` CI job on every pull request |
+| Secret redaction in traces | Verified | `tests/test_trace.py` |
+| Data policy per model profile (`synthetic-only` refuses real code) | Verified | `tests/test_profiles.py` |
+| Every other control in the tables below | Planned | Its phase, as listed |
+
 ## What is being protected
 
 | Asset | Why it matters |

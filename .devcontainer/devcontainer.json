@@ -1,0 +1,17 @@
+{
+  "name": "VeriTriage",
+  "image": "mcr.microsoft.com/devcontainers/python:1-3.12-bookworm",
+  "features": {
+    "ghcr.io/devcontainers/features/docker-in-docker:2": {}
+  },
+  "postCreateCommand": "pipx install uv && uv sync && make sandbox-build",
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "charliermarsh.ruff",
+        "ms-python.python",
+        "bierner.markdown-mermaid"
+      ]
+    }
+  }
+}

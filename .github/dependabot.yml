@@ -19,3 +19,11 @@ updates:
       default-days: 7
     commit-message:
       prefix: "deps"
+  - package-ecosystem: docker
+    directory: /sandbox
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: "sandbox"

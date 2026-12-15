@@ -1,0 +1,108 @@
+"""Model profiles: which model a run uses, where it lives, and what data it may see.
+
+Profiles are declared in `config/models.yaml`; addresses, model names and keys come from the
+environment at the moment a profile is resolved, never from a file. A resolved profile never shows
+its key in `repr`, logs or traces.
+"""
+
+from __future__ import annotations
+
+import os
+from collections.abc import Mapping
+from dataclasses import dataclass, field
+from pathlib import Path
+
+import yaml
+
+DEFAULT_PATH = Path(__file__).resolve().parents[3] / "config" / "models.yaml"
+KINDS = ("openai_compat", "anthropic")
+DATA_POLICIES = ("any", "synthetic-only")
+
+
+class ProfileError(ValueError):
+    """A profile is missing, malformed, or cannot be resolved from the environment."""
+
+
+@dataclass(frozen=True)
+class Profile:
+    name: str
+    description: str
+    kind: str
+    model_env: str
+    data_policy: str
+    max_concurrency: int
+    timeout_s: int
+    base_url_env: str | None = None
+    api_key_env: str | None = None
+
+
+@dataclass(frozen=True)
+class ResolvedProfile:
+    profile: Profile
+    model: str
+    base_url: str | None
+    api_key: str | None = field(default=None, repr=False)
+
+    def __repr__(self) -> str:
+        key = "set" if self.api_key else "unset"
+        return (
+            f"ResolvedProfile(name={self.profile.name!r}, model={self.model!r}, "
+            f"base_url={self.base_url!r}, api_key={key})"
+        )
+
+
+def load_profiles(path: Path | str = DEFAULT_PATH) -> dict[str, Profile]:
+    with Path(path).open(encoding="utf-8") as fh:
+        raw = yaml.safe_load(fh) or {}
+    profiles: dict[str, Profile] = {}
+    for name, spec in (raw.get("profiles") or {}).items():
+        try:
+            profile = Profile(name=name, **spec)
+        except TypeError as err:
+            raise ProfileError(f"profile {name!r}: {err}") from None
+        if profile.kind not in KINDS:
+            raise ProfileError(f"profile {name!r}: kind must be one of {KINDS}")
+        if profile.data_policy not in DATA_POLICIES:
+            raise ProfileError(f"profile {name!r}: data_policy must be one of {DATA_POLICIES}")
+        if profile.kind == "openai_compat" and not profile.base_url_env:
+            raise ProfileError(f"profile {name!r}: an openai_compat profile needs base_url_env")
+        if profile.max_concurrency < 1 or profile.timeout_s < 1:
+            raise ProfileError(f"profile {name!r}: max_concurrency and timeout_s must be positive")
+        profiles[name] = profile
+    if not profiles:
+        raise ProfileError("no profiles defined")
+    return profiles
+
+
+def resolve(
+    profile: Profile,
+    env: Mapping[str, str] | None = None,
+    *,
+    synthetic_target: bool,
+) -> ResolvedProfile:
+    """Read the profile's settings from the environment and enforce its data policy.
+
+    `synthetic_target` states whether the run's target is one of the repository's own fixtures.
+    A `synthetic-only` profile refuses any other target before a single call is made.
+    """
+    env = os.environ if env is None else env
+    if profile.data_policy == "synthetic-only" and not synthetic_target:
+        raise ProfileError(
+            f"profile {profile.name!r} may only see synthetic fixtures; "
+            "choose a local profile for real code"
+        )
+
+    def required(var: str | None) -> str | None:
+        if var is None:
+            return None
+        value = env.get(var, "").strip()
+        if not value:
+            raise ProfileError(f"profile {profile.name!r}: set {var} (see .env.example)")
+        return value
+
+    return ResolvedProfile(
+        profile=profile,
+        model=required(profile.model_env) or "",
+        base_url=required(profile.base_url_env),
+        api_key=required(profile.api_key_env),
+    )

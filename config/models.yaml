@@ -1,0 +1,51 @@
+# Runtime model profiles. Addresses, model names and keys come from environment variables
+# (see .env.example); everything else about a profile lives here. Loaded and validated by
+# src/veritriage/llm/profiles.py.
+#
+# Order of preference: local and free profiles first, paid ones only when a lab needs them.
+# Every eval in the program runs with at least one United States model and one Chinese
+# open-weight model (curriculum/curriculum.yaml, "Models" in the radar).
+#
+# data_policy:
+#   any             the profile may see real code (it runs on this machine, or the author accepts
+#                   the provider's terms for it)
+#   synthetic-only  the profile may only see the repository's own fixtures; a run against any other
+#                   target is refused before the first call
+profiles:
+  local-qwen:
+    description: Qwen open-weight model served by LM Studio on this machine
+    kind: openai_compat
+    base_url_env: LMSTUDIO_BASE_URL
+    model_env: LMSTUDIO_MODEL
+    data_policy: any
+    max_concurrency: 1
+    timeout_s: 900
+
+  omniroute-free:
+    description: Free-tier model combo behind a local OmniRoute gateway
+    kind: openai_compat
+    base_url_env: OMNIROUTE_BASE_URL
+    api_key_env: OMNIROUTE_API_KEY
+    model_env: OMNIROUTE_MODEL
+    data_policy: synthetic-only
+    max_concurrency: 1
+    timeout_s: 240
+
+  deepseek:
+    description: DeepSeek, a Chinese open-weight model family, through the local OmniRoute gateway
+    kind: openai_compat
+    base_url_env: OMNIROUTE_BASE_URL
+    api_key_env: OMNIROUTE_API_KEY
+    model_env: DEEPSEEK_MODEL
+    data_policy: synthetic-only
+    max_concurrency: 2
+    timeout_s: 240
+
+  anthropic:
+    description: Claude through the Anthropic API; paid, used only when a lab needs it
+    kind: anthropic
+    api_key_env: ANTHROPIC_API_KEY
+    model_env: ANTHROPIC_MODEL
+    data_policy: any
+    max_concurrency: 2
+    timeout_s: 120
