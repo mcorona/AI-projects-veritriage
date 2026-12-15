@@ -1,3 +1,5 @@
+from pathlib import Path
+
 import pytest
 
 from veritriage.llm.profiles import ProfileError, load_profiles, resolve
@@ -11,6 +13,9 @@ ENV = {
     "DEEPSEEK_MODEL": "deepseek/example",
     "ANTHROPIC_API_KEY": "placeholder-key-value",
     "ANTHROPIC_MODEL": "claude-example",
+    "MISAIPOWER_MODEL": "misAIPower",
+    "BEDROCK_MODEL": "us.anthropic.example",
+    "AWS_REGION": "us-east-1",
 }
 
 
@@ -20,7 +25,33 @@ def profiles():
 
 
 def test_the_shipped_configuration_is_valid(profiles):
-    assert {"local-qwen", "omniroute-free", "deepseek", "anthropic"} <= set(profiles)
+    expected = {
+        "misaipower",
+        "local-qwen",
+        "omniroute-free",
+        "deepseek",
+        "bedrock-claude",
+        "anthropic",
+    }
+    assert expected <= set(profiles)
+
+
+def test_the_default_profile_in_env_example_exists(profiles):
+    example = (Path(__file__).resolve().parent.parent / ".env.example").read_text(encoding="utf-8")
+    default = next(
+        line.split("=", 1)[1]
+        for line in example.splitlines()
+        if line.startswith("VERITRIAGE_PROFILE=")
+    )
+    assert default == "misaipower"
+    assert default in profiles
+
+
+def test_bedrock_resolves_region_and_uses_the_default_credential_chain(profiles):
+    resolved = resolve(profiles["bedrock-claude"], ENV, synthetic_target=False)
+    assert resolved.region == "us-east-1"
+    assert resolved.aws_profile is None
+    assert resolved.api_key is None
 
 
 def test_every_profile_resolves_from_the_environment_alone(profiles):
@@ -66,6 +97,11 @@ def test_the_key_never_appears_in_repr(profiles):
             "profiles:\n  x: {description: d, kind: openai_compat, model_env: M, data_policy: any,"
             " max_concurrency: 1, timeout_s: 1}\n",
             "base_url_env",
+        ),
+        (
+            "profiles:\n  x: {description: d, kind: bedrock_converse, model_env: M,"
+            " data_policy: any, max_concurrency: 1, timeout_s: 1}\n",
+            "region_env",
         ),
         ("profiles:\n  x: {description: d, kind: anthropic, unknown: 1}\n", "profile 'x'"),
     ],

@@ -204,6 +204,14 @@ tools:
     source: https://regulations.ai/regulations/RAI-CN-NA-GB18520-2026
     last_reviewed: 2026-12-15
     review_by: 2027-03-31
+  - name: Claude Code (CLI)
+    category: Frameworks
+    ring: adopt
+    phases: [0, 1, 2, 3, 4, 5]
+    why: The harness the program is built with; CLAUDE.md and the slash commands in .claude/ drive each session
+    source: https://docs.claude.com
+    last_reviewed: 2026-12-15
+    review_by: 2027-03-31
   - name: Claude Agent SDK
     category: Frameworks
     ring: trial
@@ -300,6 +308,22 @@ tools:
     source: https://aws.amazon.com/blogs/security/why-policy-in-amazon-bedrock-agentcore-chose-cedar-for-securing-agentic-workflows/
     last_reviewed: 2026-12-15
     review_by: 2027-03-31
+  - name: Amazon Bedrock AgentCore (Gateway and Policy)
+    category: Platforms
+    ring: trial
+    phases: [4, 5]
+    why: Hosts the agents in the measured deployment; Policy enforces Cedar on every tool call at the gateway
+    source: https://aws.amazon.com/blogs/security/why-policy-in-amazon-bedrock-agentcore-chose-cedar-for-securing-agentic-workflows/
+    last_reviewed: 2026-12-15
+    review_by: 2027-03-31
+  - name: Automated reasoning in Amazon Bedrock Guardrails
+    category: Platforms
+    ring: assess
+    phases: [4]
+    why: Checks model outputs against business rules translated into formal logic; compared with the project's own checks
+    source: https://aws.amazon.com/aws-startups/learn/prove-it-part-2-formal-logic-cedar-policies-and-the-economics-of-verification/
+    last_reviewed: 2026-12-15
+    review_by: 2027-03-31
   - name: Z3
     category: Formal methods
     ring: trial
@@ -328,7 +352,7 @@ tools:
     category: Models
     ring: adopt
     phases: [1, 5]
-    why: One of the two model families every eval runs with
+    why: One of the two model families every eval runs with; on Amazon Bedrock for the measured runs
     source: https://docs.claude.com
     last_reviewed: 2026-12-15
     review_by: 2027-03-31

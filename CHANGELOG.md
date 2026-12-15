@@ -9,6 +9,14 @@ package's with each phase release.
 
 ### Added
 
+- Model profile `misaipower` (the author's OmniRoute combo) as the development default, for cost
+  control; `bedrock-claude` for Claude on Amazon Bedrock in the measured runs and the deployment.
+  Paid runs are confirmed with an estimated cost first (CLAUDE.md, "Models, tools, and cost").
+- Claude Code slash commands for the daily loop: `/start-day`, `/end-day`, `/phase-check`, and
+  `/ship-phase`. The pace is set by the author day by day; progress is measured by deliverables.
+- Radar: Claude Code (CLI), Amazon Bedrock AgentCore (Gateway and Policy), and automated reasoning
+  in Amazon Bedrock Guardrails.
+
 - Phase 0 environment: `make setup`, `make doctor`, a dev container for GitHub Codespaces, and
   `.env.example` with the variables of every model profile.
 - `sandbox/`: a Docker sandbox run with no network, a read-only root filesystem, a non-root user, no
