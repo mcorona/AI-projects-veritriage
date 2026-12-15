@@ -1,0 +1,342 @@
+# VeriTriage program: the single source of truth.
+#
+# curriculum/README.md, curriculum/RADAR.md and the progress block of the top-level README are
+# generated from this file by `make curriculum` (scripts/curriculum.py). A test fails if any of them
+# drifts from it, so edit this file, never the generated ones.
+#
+# Two layers (ADR-001):
+#   - `phases` hold the durable core: principles, labs and exit tests. They change rarely.
+#   - `tools` hold the volatile layer: every framework, protocol version and model. Each entry has
+#     a review date; the quarterly review (.github/workflows/curriculum-review.yml) lists the
+#     overdue ones. When a tool is replaced, its lab and exit test stay; only the implementation moves.
+
+program:
+  name: Agentic AI Engineering with cybersecurity, multi-agent systems and formal verification
+  version: 1.0.0
+  released: 2026-12-15
+  review_months: [3, 6, 9, 12]
+  pace:
+    hours_per_week: 15
+    weeks: 20
+  alternative_paces:
+    - name: Intensive
+      hours_per_week: 22
+      weeks: 14
+    - name: Light
+      hours_per_week: 11
+      weeks: 28
+
+# status: planned | in-progress | done. `evidence` links to the phase note once the phase is done.
+phases:
+  - id: 0
+    title: Lab setup and an agent from scratch
+    weeks: [1, 1]
+    status: planned
+    durable:
+      - The agent loop without a framework
+      - Step and token budgets, stop conditions
+      - Structured traces from the first run
+    labs:
+      - week: 1
+        topic: Isolated environment and the agent loop
+        lab: A loop that calls the model, parses tool calls, runs three sandboxed tools and logs every step as JSONL
+        deliverable: Loop, three tools, 20 test cases and a design README
+    exit_test: Rewrite the agent loop without a framework and without references in one session
+
+  - id: 1
+    title: Agent engineering
+    weeks: [2, 5]
+    status: planned
+    durable:
+      - Tool design and actionable errors
+      - Context budgets and memory
+      - Evals as a merge gate
+      - Cost and latency as first-class metrics
+    labs:
+      - week: 2
+        topic: Tool design and MCP
+        lab: An MCP server that wraps Semgrep, gitleaks and osv-scanner
+        deliverable: MCP server with five tools and unit tests
+      - week: 3
+        topic: Context engineering and memory
+        lab: The agent remembers earlier findings in the same repository
+        deliverable: Tokens and hits with and without memory
+      - week: 4
+        topic: Evals with deterministic graders and a calibrated LLM judge
+        lab: 50 cases with known vulnerabilities and clean controls
+        deliverable: Evals in CI with a threshold that blocks the merge
+      - week: 5
+        topic: Observability, cost and model routing
+        lab: The same evals with three models of different cost
+        deliverable: Cost-quality table and a routing rule
+    exit_test: A deliberate regression is caught and blocked by the evals in CI
+
+  - id: 2
+    title: Multi-agent systems
+    weeks: [6, 9]
+    status: planned
+    durable:
+      - Classic coordination (BDI, contract net, blackboard)
+      - Idempotency, retries and consensus
+      - Failure taxonomies for multi-agent systems
+    labs:
+      - week: 6
+        topic: Single agent versus orchestrator-workers
+        lab: The same task with both designs
+        deliverable: Quality, cost and latency compared
+      - week: 7
+        topic: Stateful orchestration with human-in-the-loop
+        lab: VeriTriage with five roles (orchestrator, scanner, analyst, patcher, reviewer)
+        deliverable: Documented, resumable state graph
+      - week: 8
+        topic: Interoperability and agent identity
+        lab: The patcher as an independent A2A service with its own credentials
+        deliverable: Cross-process delegation
+      - week: 9
+        topic: Multi-agent failures (MAST taxonomy)
+        lab: Inject failures and label traces with an LLM judge
+        deliverable: Failure report with the mitigations applied
+    exit_test: Show with own data when multi-agent beats a single agent, and classify 20 traces with MAST
+
+  - id: 3
+    title: Agentic cybersecurity
+    weeks: [10, 13]
+    status: planned
+    durable:
+      - Threat modeling and trust boundaries
+      - Least privilege and short-lived credentials
+      - Separating control flow from untrusted data
+      - Human approval for irreversible actions
+    labs:
+      - week: 10
+        topic: Threat model mapped to OWASP, NIST and the TC260 agent annex
+        lab: VeriTriage threat model with data flows
+        deliverable: Threat, control and test matrix
+      - week: 11
+        topic: Indirect prompt injection, tool poisoning, exfiltration, confused deputy
+        lab: OWASP FinBot CTF and an automated red team against VeriTriage
+        deliverable: Reproducible attack suite with its success rate
+      - week: 12
+        topic: Architectural defenses
+        lab: Harden VeriTriage and replay every attack
+        deliverable: Attack success rate before and after
+      - week: 13
+        topic: AI for security, with deterministic gates
+        lab: sec-mode as a mandatory gate on every patch
+        deliverable: Red-team report ready to publish
+    exit_test: Every threat has a control and a test, and the attack success rate drops with evidence
+
+  - id: 4
+    title: Formal verification
+    weeks: [14, 17]
+    status: planned
+    durable:
+      - Temporal logic, invariants, safety and liveness
+      - Model checking of coordination protocols
+      - Verifiable authorization
+      - Runtime monitors over execution traces
+    labs:
+      - week: 14
+        topic: TLA+ and the TLC model checker
+        lab: Model the orchestrator-workers protocol
+        deliverable: A counterexample found by TLC and the corrected model
+      - week: 15
+        topic: Policy verification with Cedar and SMT
+        lab: A Cedar policy for every VeriTriage tool
+        deliverable: Proof that no agent writes to main without human approval
+      - week: 16
+        topic: Runtime verification
+        lab: An LTL monitor that reads the traces and blocks in line
+        deliverable: An injected violation blocked live
+      - week: 17
+        topic: Verified code generated by an LLM
+        lab: The patcher only ships patches that verify against a Dafny specification
+        deliverable: Three properties proven on a critical module
+    exit_test: TLC finds a real bug, the Cedar policy has a proven property, and the monitor blocks a live violation
+
+  - id: 5
+    title: Capstone and publication
+    weeks: [18, 20]
+    status: planned
+    durable:
+      - Reproducibility
+      - Figures generated from data, targets set before measuring
+      - Decisions recorded with their costs
+    labs:
+      - week: 18
+        topic: Integration and deployment
+        lab: Deploy locally or on AWS, with a runbook and operating costs
+        deliverable: One-command start
+      - week: 19
+        topic: Final pipeline
+        lab: Evals, red team and formal checks on every pull request
+        deliverable: Report with the real figures of the three layers
+      - week: 20
+        topic: Publication
+        lab: README, case study, recorded demo
+        deliverable: Release v1.0.0 and a case study in genai-engineering-lab
+    exit_test: Someone else clones the repository and reproduces the results without help
+
+# The volatile layer, rendered as curriculum/RADAR.md.
+# ring: adopt | trial | assess | hold
+tools:
+  - name: Model Context Protocol (MCP)
+    category: Protocols
+    ring: adopt
+    phases: [1, 2]
+    why: Open standard to connect agents to tools; governed by the Agentic AI Foundation (Linux Foundation) since December 2025
+    source: https://www.linuxfoundation.org/press/linux-foundation-announces-the-formation-of-the-agentic-ai-foundation
+    last_reviewed: 2026-12-15
+    review_by: 2027-03-31
+  - name: Agent2Agent (A2A)
+    category: Protocols
+    ring: trial
+    phases: [2]
+    why: Agent-to-agent delegation across processes; hosted by the Linux Foundation
+    source: https://www.infoq.com/news/2025/12/agentic-ai-foundation
+    last_reviewed: 2026-12-15
+    review_by: 2027-03-31
+  - name: GB/Z 185-2026 agent interconnection
+    category: Protocols
+    ring: assess
+    phases: [2]
+    why: China's national guiding documents for agent interoperability; relevant for systems deployed in China
+    source: https://regulations.ai/regulations/RAI-CN-NA-GB18520-2026
+    last_reviewed: 2026-12-15
+    review_by: 2027-03-31
+  - name: Claude Agent SDK
+    category: Frameworks
+    ring: trial
+    phases: [2]
+    why: Subagents and tool permissions for the orchestrator-workers lab
+    source: https://docs.claude.com
+    last_reviewed: 2026-12-15
+    review_by: 2027-03-31
+  - name: LangGraph
+    category: Frameworks
+    ring: trial
+    phases: [2]
+    why: Stateful graphs with checkpoints, as the framework-neutral alternative
+    source: https://github.com/langchain-ai/langgraph
+    last_reviewed: 2026-12-15
+    review_by: 2027-03-31
+  - name: OpenTelemetry for generative AI
+    category: Observability
+    ring: adopt
+    phases: [1, 4]
+    why: Vendor-neutral traces; the runtime monitor of Phase 4 reads them
+    source: https://opentelemetry.io
+    last_reviewed: 2026-12-15
+    review_by: 2027-03-31
+  - name: OWASP Top 10 for Agentic Applications 2026
+    category: Security references
+    ring: adopt
+    phases: [3]
+    why: Common risk list for agentic systems, released December 2025
+    source: https://genai.owasp.org/resource/owasp-top-10-for-agentic-applications/
+    last_reviewed: 2026-12-15
+    review_by: 2027-03-31
+  - name: NIST CAISI AI Agent Standards Initiative
+    category: Security references
+    ring: adopt
+    phases: [3]
+    why: United States program on agent security, interoperability and identity, launched February 2026
+    source: https://www.nist.gov/caisi/ai-agent-standards-initiative
+    last_reviewed: 2026-12-15
+    review_by: 2027-03-31
+  - name: TC260 AI Safety Governance Framework 3.0
+    category: Security references
+    ring: adopt
+    phases: [3]
+    why: China's framework (September 2026) with a dedicated annex on agent risks
+    source: https://www.china-briefing.com/news/china-ai-regulation-2026-new-laws-rules/
+    last_reviewed: 2026-12-15
+    review_by: 2027-03-31
+  - name: MITRE ATLAS
+    category: Security references
+    ring: adopt
+    phases: [3]
+    why: Adversary tactics and techniques against AI systems
+    source: https://atlas.mitre.org
+    last_reviewed: 2026-12-15
+    review_by: 2027-03-31
+  - name: MAST failure taxonomy
+    category: Security references
+    ring: adopt
+    phases: [2]
+    why: 14 failure modes of multi-agent systems in three categories (UC Berkeley)
+    source: https://arxiv.org/abs/2503.13657
+    last_reviewed: 2026-12-15
+    review_by: 2027-03-31
+  - name: garak, PyRIT and promptfoo
+    category: Red teaming
+    ring: trial
+    phases: [3]
+    why: Automated red teaming; the attack suite must stay reproducible whichever tool runs it
+    source: https://genai.owasp.org
+    last_reviewed: 2026-12-15
+    review_by: 2027-03-31
+  - name: Semgrep, gitleaks and osv-scanner (sec-mode)
+    category: Security gates
+    ring: adopt
+    phases: [1, 3]
+    why: Deterministic gates that no model can talk its way past
+    source: https://github.com/mcorona/sec-mode
+    last_reviewed: 2026-12-15
+    review_by: 2027-03-31
+  - name: TLA+ and TLC
+    category: Formal methods
+    ring: adopt
+    phases: [4]
+    why: Model checking of the coordination protocol
+    source: https://learntla.com
+    last_reviewed: 2026-12-15
+    review_by: 2027-06-30
+  - name: Cedar
+    category: Formal methods
+    ring: adopt
+    phases: [4]
+    why: Analyzable authorization language; Policy in Amazon Bedrock AgentCore uses it to authorize agent tool calls
+    source: https://aws.amazon.com/blogs/security/why-policy-in-amazon-bedrock-agentcore-chose-cedar-for-securing-agentic-workflows/
+    last_reviewed: 2026-12-15
+    review_by: 2027-03-31
+  - name: Z3
+    category: Formal methods
+    ring: trial
+    phases: [4]
+    why: SMT checks of tool-call constraints that Cedar does not express
+    source: https://github.com/Z3Prover/z3
+    last_reviewed: 2026-12-15
+    review_by: 2027-06-30
+  - name: Dafny
+    category: Formal methods
+    ring: trial
+    phases: [4]
+    why: The verifier as an oracle inside the patching loop
+    source: https://dafny.org
+    last_reviewed: 2026-12-15
+    review_by: 2027-06-30
+  - name: Lean 4
+    category: Formal methods
+    ring: assess
+    phases: [4]
+    why: Alternative to Dafny for proofs about generated code
+    source: https://lean-lang.org
+    last_reviewed: 2026-12-15
+    review_by: 2027-06-30
+  - name: United States frontier models (Claude)
+    category: Models
+    ring: adopt
+    phases: [1, 5]
+    why: One of the two model families every eval runs with
+    source: https://docs.claude.com
+    last_reviewed: 2026-12-15
+    review_by: 2027-03-31
+  - name: Chinese open-weight models (Qwen, DeepSeek, Kimi, GLM)
+    category: Models
+    ring: adopt
+    phases: [1, 5]
+    why: The other family every eval runs with; open weights allow local runs on sensitive code
+    source: https://toloka.ai/blog/deepseek-and-chinese-ai-models-explained/
+    last_reviewed: 2026-12-15
+    review_by: 2027-03-31

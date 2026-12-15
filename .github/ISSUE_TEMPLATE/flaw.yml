@@ -1,0 +1,17 @@
+name: Flaw in a claim, figure or control
+description: Something in the documents or the code does not hold. (Security vulnerabilities go to SECURITY.md.)
+labels: []
+body:
+  - type: input
+    id: where
+    attributes:
+      label: Where
+      description: File and section, or a link to the line.
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What does not hold, and how you checked
+    validations:
+      required: true

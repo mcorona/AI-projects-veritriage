@@ -1,0 +1,29 @@
+name: Curriculum update
+description: A radar entry is out of date, or a better tool or standard exists.
+labels: []
+body:
+  - type: input
+    id: entry
+    attributes:
+      label: Radar entry
+      description: The tool, protocol or standard, as named in curriculum/RADAR.md (or "new").
+    validations:
+      required: true
+  - type: dropdown
+    id: change
+    attributes:
+      label: Proposed change
+      options:
+        - Move to another ring
+        - Replace with another tool
+        - Add a new entry
+        - Update its description or source
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Evidence
+      description: A link to a primary source (release notes, a standard, an announcement) and what it shows.
+    validations:
+      required: true

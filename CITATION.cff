@@ -1,0 +1,19 @@
+cff-version: 1.2.0
+message: "If you use or refer to this work, please cite it as below."
+title: "VeriTriage: multi-agent vulnerability triage that is attacked, hardened and formally verified"
+type: software
+authors:
+  - family-names: Corona
+    given-names: Manuel
+    email: manuel.corona@gmail.com
+repository-code: "https://github.com/mcorona/AI-projects-veritriage"
+license: MIT
+version: 0.0.1
+keywords:
+  - agentic AI
+  - AI security
+  - multi-agent systems
+  - formal verification
+  - Model Context Protocol
+  - TLA+
+  - Cedar

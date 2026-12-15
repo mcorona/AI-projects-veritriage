@@ -1,0 +1,44 @@
+# The quarterly review of the living curriculum (ADR-001). On the first day of March, June,
+# September and December it opens one issue listing the radar entries past their review date.
+# It can also be run by hand from the Actions tab.
+name: curriculum-review
+
+on:
+  schedule:
+    - cron: "17 15 1 3,6,9,12 *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+env:
+  UV_VERSION: "0.11.28"
+
+jobs:
+  open-review-issue:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@c18668ad3cf93ea998bef934396af7bb5c839dc7 # v10.2.0
+        with:
+          version: ${{ env.UV_VERSION }}
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+      - run: uv sync --locked
+      - name: Build the review
+        run: uv run python scripts/curriculum.py stale --format markdown > review.md
+      - name: Open the issue unless one is already open
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          title="Curriculum review $(date -u +%Y-%m)"
+          if gh issue list --state open --search "\"Curriculum review\" in:title" --json number --jq 'length' | grep -qv '^0$'; then
+            echo "A curriculum review issue is already open; nothing to do."
+          else
+            gh issue create --title "$title" --body-file review.md
+          fi
