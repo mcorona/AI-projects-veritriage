@@ -4,7 +4,7 @@
 # no network, a read-only root filesystem, every Linux capability dropped, no privilege escalation,
 # a non-root user, and limits on processes and memory. `make sandbox-check` verifies each of these
 # from inside the container, and CI runs that check on every pull request.
-FROM python:3.12-slim-bookworm
+FROM python:3.13-slim-bookworm
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1
