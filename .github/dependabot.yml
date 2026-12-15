@@ -1,15 +1,21 @@
 # Keeps the pinned GitHub Actions and the Python lockfile current (OWASP ASI04, supply chain).
+# The cooldown waits 7 days before proposing a newly published version, so a malicious or broken
+# release has time to be detected and pulled before it reaches this repository.
 version: 2
 updates:
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: monthly
+    cooldown:
+      default-days: 7
     commit-message:
       prefix: "ci"
   - package-ecosystem: uv
     directory: /
     schedule:
       interval: monthly
+    cooldown:
+      default-days: 7
     commit-message:
       prefix: "deps"
