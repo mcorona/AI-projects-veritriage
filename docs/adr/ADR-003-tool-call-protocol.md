@@ -1,7 +1,7 @@
 # ADR-003: How the model's tool calls reach the agent loop
 
-- **Status:** Proposed. The author records the decision in this file before the Phase 0 loop is
-  implemented. This draft sets out the options and what each one costs; it does not choose.
+- **Status:** Proposed. The decision below is recommended by Claude for the author to verify. The
+  author confirms, changes or rejects it before the Phase 0 loop is merged.
 - **Date:** 2026-12-15
 
 ## Context
@@ -62,10 +62,44 @@ arguments before any tool runs. The model's output is never passed to a shell or
 
 ## Decision
 
-Not recorded yet. The author chooses an option, answers the questions above, and gives the reasons
-and the options not chosen.
+Recommended, for the author to verify: **option A, provider-native tool calling, through one adapter
+for the `openai_compat` profile kind.**
+
+Reasons:
+
+- The two development profiles, `misaipower` and `local-qwen`, are both `openai_compat`. One adapter
+  serves every Phase 0 run.
+- The provider returns each tool call as structured fields, so the loop parses less text and needs
+  fewer parser tests. Option B would make the loop's own parser a trust boundary from the first lab.
+- The Phase 2 profiles (`anthropic`, `bedrock_converse`) also take tool schemas. Their adapters can
+  be added later against the same types without changing the loop.
+
+Answers to the questions above:
+
+1. Option A for `openai_compat` only. The `anthropic` and `bedrock_converse` adapters are not built in
+   Phase 0, and option C is not built. A profile that returns no tool calls fails with an error that
+   names the profile. If that happens, this ADR is reopened.
+2. The first live run uses `misaipower` on `fixtures/phase0-demo`, which is synthetic.
+3. The step budget counts model calls. The token budget is the sum of the `total_tokens` the gateway
+   reports for each reply. The budgets are passed in explicitly, and no default is written into the
+   code. The values for the smoke run are the author's to set.
+4. A failed tool call returns to the model as a tool message that starts with `error:` and names the
+   rule that failed: an unknown tool, arguments that are not a JSON object, an argument that is not a
+   string or is too long, or a path outside the repository.
+5. Each step writes `model_call`, `tool_call`, `tool_result` and `decision` events, and the trace
+   recorder writes `run_start` and `run_end` around them. These are the kinds `veritriage.trace`
+   already defines.
+
+Options not chosen:
+
+- **B, a parsed text protocol:** the loop would parse free text before any tool runs. That makes the
+  parser the first security-sensitive component the lab must get right, for models that do not need it.
+- **C, native with a text fallback:** two code paths to test before any profile needs the fallback.
 
 ## Consequences
 
-To be written with the decision. Until then, the loop, the model-client interface and the first tool
-wait on this decision.
+- One adapter, with the standard library's HTTP client and no new dependency. The tests use a scripted
+  client and a local server, so they make no network call to a paid provider.
+- The live run depends on `misaipower` supporting tool calls. That is untested until the first smoke
+  run, and that run decides whether this ADR holds.
+- Phase 2 adds the other adapters against the same types in `src/veritriage/llm/client.py`.
