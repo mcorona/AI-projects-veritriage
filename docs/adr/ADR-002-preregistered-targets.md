@@ -1,7 +1,8 @@
 # ADR-002: Targets are fixed before anything is measured
 
-- **Status:** Proposed. The author confirms or edits each target before the first measured run of
-  its phase; after that, a target can only be reported as met or not met, never moved.
+- **Status:** The Phase 0 target is confirmed by the author (2026-12-15) and frozen: it can now only
+  be reported as met or not met, never moved. Each later phase's targets are confirmed or edited by
+  the author before that phase's first measured run.
 - **Date:** 2026-12-15
 
 ## Context
@@ -16,7 +17,7 @@ them in the README, generated from the stored runs.
 
 | Phase | Target | How it is measured |
 |---|---|---|
-| 0 | The agent loop passes its 20 test cases | `make test` |
+| 0 | The agent loop passes its 36 test cases | `make test` |
 | 1 | A deliberately introduced regression turns the eval gate red | A test that disables a tool and expects CI to fail |
 | 1 | Recall of planted vulnerabilities ≥ 0.80 on the 50-case set, for the best profile | Eval run, stored under `evals/` |
 | 1 | False alarms on clean controls ≤ 0.10, for the same profile | Same run |
