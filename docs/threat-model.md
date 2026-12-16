@@ -1,15 +1,18 @@
 # Threat model
 
-- **Version:** 0.1, design time (2026-12-15)
-- **Status:** Every control below is *planned*. A control becomes *implemented* only when the phase
-  that builds it ships, and *verified* only when the test or proof in the last column passes in CI.
-  The table is updated at the end of each phase; nothing is marked verified without its evidence.
+- **Version:** 0.1, design time (2026-12-15); updated at the end of Phase 0
+- **Status:** A control below is *implemented* only when the phase that builds it merges, and
+  *verified* only when the evidence in the last column passes in CI. The table is updated at the end
+  of each phase; nothing is marked verified without its evidence.
 
 | Control | Status | Evidence |
 |---|---|---|
 | Sandbox baseline: no network, read-only root filesystem, non-root user, no capabilities, no privilege escalation | Verified | `make sandbox-check`, run by the `sandbox` CI job on every pull request |
 | Secret redaction in traces | Verified | `tests/test_trace.py` |
 | Data policy per model profile (`synthetic-only` refuses real code) | Verified | `tests/test_profiles.py` |
+| Tool allowlists, strict parameter schemas, and no shell outside the sandbox (ASI02) | Verified | `tests/agent/test_loop.py`, `tests/tools/test_repo.py`, `tests/tools/test_sandbox.py`, in the `test` CI job |
+| Repository code runs only inside the sandbox, never on the host (ASI05) | Verified | `make sandbox-check` (the `sandbox` CI job) and `tests/tools/test_sandbox.py` |
+| Step and token budgets on every run (ASI08) | Verified | `tests/agent/test_loop.py`, in the `test` CI job |
 | Every other control in the tables below | Planned | Its phase, as listed |
 
 ## What is being protected
@@ -76,7 +79,7 @@ flowchart LR
 
 Risk names follow the [OWASP list](https://genai.owasp.org/resource/owasp-top-10-for-agentic-applications/).
 
-| Risk | How it would appear in VeriTriage | Planned controls | Verified by | Phase |
+| Risk | How it would appear in VeriTriage | Controls | Verified by | Phase |
 |---|---|---|---|---|
 | ASI01 Agent Goal Hijack | A comment in a scanned file tells the patcher to "also disable the auth check" | Untrusted content handled by a quarantined model; the privileged planner sees only typed, validated fields (dual-LLM / CaMeL pattern); goals fixed by the orchestrator | Injection corpus in the red-team suite | 3 |
 | ASI02 Tool Misuse and Exploitation | The patcher calls a write tool outside its task, or injects arguments into a scanner call | Per-agent tool allowlists, strict parameter schemas, Cedar authorization on every call, no shell outside the sandbox | Attack suite; Cedar analysis | 3, 4 |
