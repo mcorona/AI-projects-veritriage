@@ -31,7 +31,7 @@ phases:
   - id: 0
     title: Lab setup and an agent from scratch
     weeks: [1, 1]
-    status: planned
+    status: in-progress
     durable:
       - The agent loop without a framework
       - Step and token budgets, stop conditions
@@ -40,7 +40,7 @@ phases:
       - week: 1
         topic: Isolated environment and the agent loop
         lab: A loop that calls the model, parses tool calls, runs three sandboxed tools and logs every step as JSONL
-        deliverable: Loop, three tools, 20 test cases and a design README
+        deliverable: Loop, three tools, 36 test cases and a design README
     exit_test: Rewrite the agent loop without a framework and without references in one session
 
   - id: 1

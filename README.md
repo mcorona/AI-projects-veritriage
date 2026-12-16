@@ -111,7 +111,7 @@ test, is in [`curriculum/`](curriculum/README.md).
 
 | Phase | Weeks | Focus | Status |
 |---|---|---|---|
-| 0 | 1 | Lab setup and an agent from scratch | Planned |
+| 0 | 1 | Lab setup and an agent from scratch | In progress |
 | 1 | 2-5 | Agent engineering | Planned |
 | 2 | 6-9 | Multi-agent systems | Planned |
 | 3 | 10-13 | Agentic cybersecurity | Planned |
