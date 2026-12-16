@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import os
 import socket
+import subprocess
 import sys
 from pathlib import Path
 
@@ -63,6 +64,32 @@ def no_new_privileges() -> bool:
     return "NoNewPrivs:\t1" in status
 
 
+SCANNERS = ("semgrep", "gitleaks", "osv-scanner")
+
+
+def scanners_installed() -> bool:
+    """The three vendored scanners exist and answer --version."""
+    for name in SCANNERS:
+        try:
+            result = subprocess.run(
+                [name, "--version"], capture_output=True, timeout=60, check=False
+            )
+        except (OSError, subprocess.TimeoutExpired):
+            return False
+        if result.returncode != 0:
+            return False
+    return True
+
+
+def scanner_data_present() -> bool:
+    """The vendored offline data exists: the Semgrep rules and the OSV databases."""
+    rules = Path("/opt/veritriage/semgrep-rules")
+    osv = Path("/opt/veritriage/cache/osv-scalibr")
+    return (
+        rules.is_dir() and any(rules.rglob("*.yaml")) and osv.is_dir() and any(osv.rglob("*.zip"))
+    )
+
+
 CHECKS = {
     "network is unreachable": no_network,
     "root filesystem is read-only": read_only_root,
@@ -70,6 +97,8 @@ CHECKS = {
     "runs as a non-root user": non_root,
     "all Linux capabilities are dropped": no_capabilities,
     "privilege escalation is blocked": no_new_privileges,
+    "the three scanners are installed and runnable": scanners_installed,
+    "the vendored scanner data is present": scanner_data_present,
 }
 
 
