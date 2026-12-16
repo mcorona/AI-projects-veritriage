@@ -6,6 +6,7 @@ so a failing CI job says exactly which control broke.
 
 from __future__ import annotations
 
+import json
 import os
 import socket
 import subprocess
@@ -81,13 +82,18 @@ def scanners_installed() -> bool:
     return True
 
 
-def scanner_data_present() -> bool:
-    """The vendored offline data exists: the Semgrep rules and the OSV databases."""
-    rules = Path("/opt/veritriage/semgrep-rules")
-    osv = Path("/opt/veritriage/cache/osv-scalibr")
-    return (
-        rules.is_dir() and any(rules.rglob("*.yaml")) and osv.is_dir() and any(osv.rglob("*.zip"))
-    )
+RULES_FILE = Path("/opt/veritriage/semgrep-rules.json")
+OSV_CACHE = Path("/opt/veritriage/cache/osv-scalibr")
+
+
+def scanner_data_present(rules_file: Path = RULES_FILE, osv_cache: Path = OSV_CACHE) -> bool:
+    """The vendored offline data exists: the merged Semgrep rules and the OSV databases."""
+    try:
+        rules = json.loads(rules_file.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return False
+    has_rules = isinstance(rules, dict) and isinstance(rules.get("rules"), list)
+    return has_rules and bool(rules["rules"]) and any(osv_cache.rglob("*.zip"))
 
 
 CHECKS = {

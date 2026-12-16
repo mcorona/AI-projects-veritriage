@@ -7,7 +7,7 @@
 #
 # Phase 1 vendors the three scanners of the MCP server here, with everything they need offline:
 #   - semgrep 1.189.0 from PyPI, with the python, generic and yaml rules from semgrep-rules at the
-#     pinned commit below;
+#     pinned commit below, merged into /opt/veritriage/semgrep-rules.json;
 #   - gitleaks 8.30.1, whose rules are embedded in the binary;
 #   - osv-scanner 2.7.1, with the PyPI and npm OSV databases downloaded into /opt/veritriage/cache.
 # Both binaries are downloaded at build time and verified against the releases' checksums files.
@@ -63,14 +63,18 @@ RUN case "$(uname -m)" in x86_64) ARCH=amd64;; aarch64) ARCH=arm64;; *) exit 1;;
     && rm -rf /opt/veritriage/osv-probe \
     && chmod -R a+rX /opt/veritriage/cache
 
-# The vendored Semgrep rules, from the official semgrep-rules repository at the pinned commit.
+# The vendored Semgrep rules, from the official semgrep-rules repository at the pinned commit,
+# merged into one JSON file: Semgrep loads one file in about 2 seconds, 688 files in about 106.
+COPY --chown=root:root --chmod=0444 merge_rules.py /tmp/merge_rules.py
 RUN curl -fsSL "https://codeload.github.com/semgrep/semgrep-rules/tar.gz/${RULES_COMMIT}" -o /tmp/rules.tgz \
-    && mkdir -p /opt/veritriage/semgrep-rules \
-    && tar -xzf /tmp/rules.tgz -C /opt/veritriage/semgrep-rules --strip-components=1 \
+    && mkdir -p /tmp/semgrep-rules \
+    && tar -xzf /tmp/rules.tgz -C /tmp/semgrep-rules --strip-components=1 \
         "semgrep-rules-${RULES_COMMIT}/python" \
         "semgrep-rules-${RULES_COMMIT}/generic" \
         "semgrep-rules-${RULES_COMMIT}/yaml" \
-    && rm /tmp/rules.tgz
+    && python /tmp/merge_rules.py /tmp/semgrep-rules /opt/veritriage/semgrep-rules.json \
+    && chmod 0444 /opt/veritriage/semgrep-rules.json \
+    && rm -rf /tmp/rules.tgz /tmp/semgrep-rules /tmp/merge_rules.py
 
 COPY --chown=root:root --chmod=0555 check.py /opt/veritriage/check.py
 

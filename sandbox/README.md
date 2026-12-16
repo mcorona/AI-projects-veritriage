@@ -13,7 +13,7 @@ Every agent tool that touches untrusted repository content runs here, never on t
 | No privilege escalation | `--security-opt no-new-privileges` | `NoNewPrivs` is set |
 | Bounded resources | `--pids-limit 128`, `--memory 512m`, `--cpus 1` | Configured in `run.sh`; load tests arrive in Phase 3 |
 | Scanners installed | Vendored into the image (below) | `semgrep`, `gitleaks` and `osv-scanner` each answer `--version` |
-| Scanner data present | Vendored into the image (below) | The Semgrep rules and the OSV databases exist |
+| Scanner data present | Vendored into the image (below) | The merged rules file holds rules, and an OSV database exists |
 
 ```bash
 make sandbox-build   # build the image
@@ -33,7 +33,7 @@ to run offline. The image has no network at runtime, so a scan can never downloa
 
 | Scanner | Version | Offline data |
 |---|---|---|
-| semgrep | 1.189.0, from PyPI | The `python`, `generic` and `yaml` rule sets from the semgrep-rules repository at a pinned commit, at `/opt/veritriage/semgrep-rules` |
+| semgrep | 1.189.0, from PyPI | The `python`, `generic` and `yaml` rule sets from the semgrep-rules repository at a pinned commit, merged into `/opt/veritriage/semgrep-rules.json` (729 rules from 688 files) |
 | gitleaks | 8.30.1, official release binary | Rules are embedded in the binary |
 | osv-scanner | 2.7.1, official release binary | The PyPI and npm OSV databases, at `/opt/veritriage/cache/osv-scalibr` |
 
@@ -42,6 +42,11 @@ Semgrep rules come from a pinned commit. `SEMGREP_ENABLE_VERSION_CHECK=0` and
 `SEMGREP_SEND_METRICS=off` are set in the image: without them, every semgrep invocation stalls for
 about 97 seconds retrying the version check against an unreachable host. The scanners never need
 the network.
+
+The rules are merged at build time by `merge_rules.py` because Semgrep parses each rule file on
+its own: loading the 688 files took about 106 seconds on the sandbox's single CPU, while the scan
+itself took 0.3 seconds. One merged file loads in about 2 seconds, with the same findings. Each
+rule id keeps its directory as a prefix, as Semgrep does, and a duplicate id fails the build.
 
 ## Limitations
 

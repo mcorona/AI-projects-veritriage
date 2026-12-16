@@ -2,18 +2,10 @@
 
 from __future__ import annotations
 
-import importlib.util
+import json
 import subprocess
-from pathlib import Path
 
 import pytest
-
-# No resolve(): under the mutator's symlink overlay, resolve() would load the unmutated original.
-_CHECK_PY = Path(__file__).parents[2] / "sandbox" / "check.py"
-_spec = importlib.util.spec_from_file_location("sandbox_check", _CHECK_PY)
-assert _spec is not None and _spec.loader is not None
-check = importlib.util.module_from_spec(_spec)
-_spec.loader.exec_module(check)
 
 
 class _RunResult:
@@ -21,22 +13,7 @@ class _RunResult:
         self.returncode = returncode
 
 
-class _FakePath:
-    """A stub for the two fixed paths scanner_data_present looks at."""
-
-    def __init__(self, is_dir: bool, matches: list[object]):
-        self._is_dir = is_dir
-        self._matches = matches
-
-    def is_dir(self) -> bool:
-        return self._is_dir
-
-    def rglob(self, pattern: str) -> list[object]:
-        assert pattern in ("*.yaml", "*.zip")
-        return self._matches
-
-
-def test_all_three_scanners_answering_version_is_a_pass(monkeypatch):
+def test_all_three_scanners_answering_version_is_a_pass(check, monkeypatch):
     calls: list[list[str]] = []
 
     def fake_run(argv, **kwargs):
@@ -55,12 +32,12 @@ def test_all_three_scanners_answering_version_is_a_pass(monkeypatch):
     assert calls == expected
 
 
-def test_a_scanner_exiting_nonzero_fails_the_check(monkeypatch):
+def test_a_scanner_exiting_nonzero_fails_the_check(check, monkeypatch):
     monkeypatch.setattr(check.subprocess, "run", lambda argv, **kwargs: _RunResult(1))
     assert check.scanners_installed() is False
 
 
-def test_a_missing_scanner_binary_fails_the_check(monkeypatch):
+def test_a_missing_scanner_binary_fails_the_check(check, monkeypatch):
     def missing(argv, **kwargs):
         raise OSError("No such file or directory")
 
@@ -68,7 +45,7 @@ def test_a_missing_scanner_binary_fails_the_check(monkeypatch):
     assert check.scanners_installed() is False
 
 
-def test_a_scanner_that_hangs_fails_the_check_instead_of_hanging(monkeypatch):
+def test_a_scanner_that_hangs_fails_the_check_instead_of_hanging(check, monkeypatch):
     def slow(argv, **kwargs):
         raise subprocess.TimeoutExpired(argv, 60)
 
@@ -76,35 +53,51 @@ def test_a_scanner_that_hangs_fails_the_check_instead_of_hanging(monkeypatch):
     assert check.scanners_installed() is False
 
 
-def test_the_scanner_data_check_passes_when_rules_and_databases_are_present(monkeypatch):
-    monkeypatch.setattr(
-        check,
-        "Path",
-        lambda name: _FakePath(True, [object()]),
-    )
+@pytest.fixture
+def vendored(tmp_path):
+    """A complete vendored-data layout: a merged rules file and one OSV database archive."""
+    rules = tmp_path / "semgrep-rules.json"
+    rules.write_text(json.dumps({"rules": [{"id": "r1"}]}), encoding="utf-8")
+    osv = tmp_path / "cache" / "osv-scalibr"
+    (osv / "PyPI").mkdir(parents=True)
+    (osv / "PyPI" / "all.zip").write_bytes(b"PK")
+    return rules, osv
 
-    assert check.scanner_data_present() is True
+
+def test_the_scanner_data_check_passes_when_rules_and_databases_are_present(check, vendored):
+    assert check.scanner_data_present(*vendored) is True
 
 
 @pytest.mark.parametrize(
-    ("rules", "osv"),
+    "rules_text",
     [
-        # A directory with no rule files is not vendored data.
-        (_FakePath(True, []), _FakePath(True, [object()])),
-        # A cache directory with no database archives is not vendored data.
-        (_FakePath(True, [object()]), _FakePath(True, [])),
-        # Missing directories are not vendored data.
-        (_FakePath(False, []), _FakePath(True, [object()])),
-        (_FakePath(True, [object()]), _FakePath(False, [])),
+        None,  # the merged rules file is missing
+        "not json",
+        json.dumps({"rules": []}),  # a rules file with no rules is not vendored data
+        json.dumps({"other": [1]}),
+        json.dumps(["r1"]),
+        json.dumps({"rules": "r1"}),
     ],
 )
-def test_the_scanner_data_check_fails_when_data_is_missing(monkeypatch, rules, osv):
-    monkeypatch.setattr(check, "Path", lambda name: rules if "rules" in name else osv)
+def test_the_scanner_data_check_fails_without_a_usable_rules_file(check, vendored, rules_text):
+    rules, osv = vendored
+    if rules_text is None:
+        rules.unlink()
+    else:
+        rules.write_text(rules_text, encoding="utf-8")
 
-    assert check.scanner_data_present() is False
+    assert check.scanner_data_present(rules, osv) is False
 
 
-def test_main_reports_a_pass_when_every_check_holds(monkeypatch, capsys):
+def test_the_scanner_data_check_fails_without_an_osv_database(check, vendored):
+    rules, osv = vendored
+    (osv / "PyPI" / "all.zip").unlink()
+    assert check.scanner_data_present(rules, osv) is False  # a cache with no archives
+
+    assert check.scanner_data_present(rules, osv / "missing") is False  # no cache at all
+
+
+def test_main_reports_a_pass_when_every_check_holds(check, monkeypatch, capsys):
     monkeypatch.setattr(check, "CHECKS", {"alpha": lambda: True, "beta": lambda: True})
 
     assert check.main() == 0
@@ -114,7 +107,7 @@ def test_main_reports_a_pass_when_every_check_holds(monkeypatch, capsys):
     assert "2/2 sandbox properties hold" in out
 
 
-def test_main_reports_the_failing_check_and_exits_1(monkeypatch, capsys):
+def test_main_reports_the_failing_check_and_exits_1(check, monkeypatch, capsys):
     monkeypatch.setattr(check, "CHECKS", {"alpha": lambda: True, "beta": lambda: False})
 
     assert check.main() == 1
@@ -124,7 +117,7 @@ def test_main_reports_the_failing_check_and_exits_1(monkeypatch, capsys):
     assert "1/2 sandbox properties hold" in out
 
 
-def test_main_treats_a_crashing_check_as_a_failure(monkeypatch, capsys):
+def test_main_treats_a_crashing_check_as_a_failure(check, monkeypatch, capsys):
     def crash():
         raise RuntimeError("boom")
 
