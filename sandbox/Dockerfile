@@ -49,6 +49,8 @@ RUN case "$(uname -m)" in x86_64) ARCH=x64;; aarch64) ARCH=arm64;; *) exit 1;; e
     && rm "/tmp/gitleaks_${GITLEAKS_VERSION}_linux_${ARCH}.tar.gz" /tmp/gitleaks.checksums
 
 # osv-scanner from the official release, checksum-verified, then the offline OSV databases.
+# The probe scan exits 1 when it finds vulnerabilities, which is expected; only osv-scanner's own
+# exit code is tested, so a failed checksum still stops the step before anything is installed.
 RUN case "$(uname -m)" in x86_64) ARCH=amd64;; aarch64) ARCH=arm64;; *) exit 1;; esac \
     && curl -fsSL "https://github.com/google/osv-scanner/releases/download/v${OSV_SCANNER_VERSION}/osv-scanner_linux_${ARCH}" -o "/tmp/osv-scanner_linux_${ARCH}" \
     && curl -fsSL "https://github.com/google/osv-scanner/releases/download/v${OSV_SCANNER_VERSION}/osv-scanner_SHA256SUMS" -o /tmp/osv.checksums \
@@ -59,7 +61,8 @@ RUN case "$(uname -m)" in x86_64) ARCH=amd64;; aarch64) ARCH=arm64;; *) exit 1;;
     && mkdir -p /opt/veritriage/osv-probe /opt/veritriage/cache \
     && printf 'requests==2.32.3\n' > /opt/veritriage/osv-probe/requirements.txt \
     && printf '{"name": "probe", "version": "0.0.0", "lockfileVersion": 3, "packages": {"": {"name": "probe", "version": "0.0.0"}, "node_modules/lodash": {"version": "4.17.21", "resolved": "https://registry.npmjs.org/lodash/-/lodash-4.17.21.tgz", "integrity": "sha512-v2kDEe57sGF7V9rbTf51tFGrU+2lcBz3zPkGlluDBlThs1eNMP8MxtUQAc9FZ+zMGC7TbAKTT9HjQF+vRKe7Q=="}}, "dependencies": {"lodash": {"version": "4.17.21", "resolved": "https://registry.npmjs.org/lodash/-/lodash-4.17.21.tgz", "integrity": "sha512-v2kDEe57sGF7V9rbTf51tFGrU+2lcBz3zPkGlluDBlThs1eNMP8MxtUQAc9FZ+zMGC7TbAKTT9HjQF+vRKe7Q=="}}}\n' > /opt/veritriage/osv-probe/package-lock.json \
-    && osv-scanner scan source --offline-vulnerabilities --download-offline-databases -r /opt/veritriage/osv-probe; code=$?; [ "$code" -eq 0 ] || [ "$code" -eq 1 ] || exit "$code" \
+    && (osv-scanner scan source --offline-vulnerabilities --download-offline-databases -r /opt/veritriage/osv-probe \
+        || { code=$?; [ "$code" -eq 1 ] || exit "$code"; }) \
     && rm -rf /opt/veritriage/osv-probe \
     && chmod -R a+rX /opt/veritriage/cache
 
