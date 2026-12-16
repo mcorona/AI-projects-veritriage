@@ -48,7 +48,9 @@ def test_stale_lists_only_overdue_tools(data):
         (lambda d: d["tools"][0].update(review_by=dt.date(2000, 1, 1)), "before last_reviewed"),
         (lambda d: d["tools"].append(copy.deepcopy(d["tools"][0])), "duplicated"),
         (lambda d: d["phases"][0].update(weeks=[1, 2]), "cover weeks"),
-        (lambda d: d["phases"][0].update(status="done"), "evidence"),
+        # Phase 1, not Phase 0: the shipped Phase 0 is already done with evidence, so moving it to
+        # done would be a no-op and nothing would raise.
+        (lambda d: d["phases"][1].update(status="done"), "evidence"),
         (lambda d: d["phases"][0].update(exit_test=""), "exit test"),
         (lambda d: d["phases"][0]["labs"][0].update(week=7), "outside the phase"),
     ],
