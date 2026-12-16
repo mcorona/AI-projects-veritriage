@@ -23,6 +23,11 @@
   found the planted IDOR in the fixture.
 - Confirmed and froze the ADR-002 Phase 0 target at "36 test cases".
 - Marked the Phase 0 controls verified in the threat model (#11).
+- Passed the Phase 0 exit test (the author's report): the loop was rewritten in one session,
+  without a framework and without references, against the existing tests.
+- Shipped Phase 0 (PR #13): the phase note, the curriculum flip to Phase 1, and the v0.1.0
+  release, with a new test that pins the two version strings together.
+- Tagged and released v0.1.0, and announced the program on LinkedIn.
 
 ## Did not work, and why
 
@@ -38,10 +43,14 @@
 - The first `gh pr merge` attempts printed nothing and merged nothing; the pull requests had in
   fact merged and local main was stale. Lesson: verify state with `gh pr view` and
   `git fetch --prune` instead of trusting merge output.
+- The new VeritriageRule ruleset on main blocked PR #13's merge twice: first a required-review
+  rule that no one could satisfy, because the author cannot approve their own pull request, then
+  a bare "restrict updates" rule. The author fixed the ruleset in the GitHub settings, and the
+  merge went through. Lesson: read the effective branch rules before diagnosing a refused merge.
 - Left unfixed on purpose: `load_profiles` at CRAP 14.0 and four pre-existing mutation survivors in
   `trace.py`, kept as a small author exercise.
 
 ## Open question
 
-ADR-003 is still Proposed. Now that the live `misaipower` smoke run passed with provider-native
-tool calls, does the author accept option A and record the decision?
+ADR-003 is still Proposed. The phase shipped with provider-native tool calls and the live smoke
+run passed, so the decision is ripe: does the author accept option A and record it?
