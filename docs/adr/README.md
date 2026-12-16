@@ -8,3 +8,4 @@ Each decision states what was decided, why, what it costs, and what was not chos
 | [ADR-002](ADR-002-preregistered-targets.md) | Targets are fixed before anything is measured | Phase 0 confirmed |
 | [ADR-003](ADR-003-tool-call-protocol.md) | How the model's tool calls reach the agent loop (options drafted; the author decides) | Proposed |
 | [ADR-004](ADR-004-mcp-server.md) | The Phase 1 MCP server: five tools, the official SDK, scanners in the sandbox | Proposed |
+| [ADR-005](ADR-005-sandbox-base-image.md) | The sandbox base image comes from the AWS mirror, pinned by digest | Accepted |

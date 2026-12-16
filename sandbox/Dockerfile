@@ -12,7 +12,11 @@
 #   - osv-scanner 2.7.1, with the PyPI and npm OSV databases downloaded into /opt/veritriage/cache.
 # Both binaries are downloaded at build time and verified against the releases' checksums files.
 # The sandbox keeps its --network none property at runtime: no scan ever needs the network.
-FROM python:3.12-slim-bookworm
+#
+# The base image is pinned by digest and pulled from Amazon's public mirror of the Docker Official
+# Images (ADR-005). The digest, not the registry, decides what is pulled; to bump it, follow
+# "Updating the base image" in sandbox/README.md.
+FROM public.ecr.aws/docker/library/python:3.12-slim-bookworm@sha256:44cf1793efa7c7a476bb0f2cff81443f4a072c90c1cb127e2924933daa3e8c64
 
 ARG SEMGREP_VERSION=1.189.0
 ARG GITLEAKS_VERSION=8.30.1

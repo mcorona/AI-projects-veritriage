@@ -48,6 +48,21 @@ its own: loading the 688 files took about 106 seconds on the sandbox's single CP
 itself took 0.3 seconds. One merged file loads in about 2 seconds, with the same findings. Each
 rule id keeps its directory as a prefix, as Semgrep does, and a duplicate id fails the build.
 
+## Updating the base image
+
+The base image is pinned by digest ([ADR-005](../docs/adr/ADR-005-sandbox-base-image.md)), so
+security patches in Debian or Python arrive only when the digest is bumped. Review it at least at
+every phase release:
+
+```bash
+docker buildx imagetools inspect public.ecr.aws/docker/library/python:3.12-slim-bookworm | grep '^Digest'
+docker buildx imagetools inspect docker.io/library/python:3.12-slim-bookworm | grep '^Digest'
+```
+
+The two digests must match; if they differ, the mirror is not serving the official image, so stop
+and investigate. Then put the new digest in the `FROM` line and run `make sandbox-build` and
+`make sandbox-check`.
+
 ## Limitations
 
 - The offline OSV databases cover PyPI and npm only. A repository in another ecosystem is not
