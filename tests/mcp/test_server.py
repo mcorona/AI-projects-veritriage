@@ -366,6 +366,17 @@ async def test_oversized_output_is_refused_before_parsing(tmp_path, tool):
     assert "narrower path" in text_of(result)
 
 
+@pytest.mark.parametrize("tool", SCAN_TOOLS)
+async def test_output_at_the_cap_is_not_refused(tmp_path, tool):
+    report = REPORTS[tool](1)
+    exactly = report + " " * (MAX_OUTPUT_CHARS - len(report))  # at the cap, not past it
+    runner = ScriptedRunner(Outcome(0, exactly, ""))
+
+    result = payload(await call(tmp_path, runner, tool, {"path": "app"}))
+
+    assert result["total"] == 1
+
+
 async def test_an_internal_crash_does_not_leak_internal_detail(tmp_path):
     runner = ScriptedRunner(raises=RuntimeError("/Users/someone/private/state"))
 
