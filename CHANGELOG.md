@@ -56,3 +56,8 @@ package's with each phase release.
   and Dependabot for the pinned actions and the lockfile.
 - `veritriage.trace`: append-only JSONL traces with secret redaction, read by every later phase.
 - CI: lint, tests, the curriculum check, and the sec-mode security gates (Semgrep, gitleaks).
+
+### Changed
+
+- Phase 0 is in progress: its status in `curriculum/curriculum.yaml` moves from planned to in-progress,
+  and the generated syllabus, radar and README progress table follow.
