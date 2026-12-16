@@ -1,6 +1,6 @@
 [project]
 name = "veritriage"
-version = "0.0.1"
+version = "0.1.0"
 description = "Multi-agent vulnerability triage that is attacked, hardened and formally verified, built in public."
 readme = "README.md"
 license = "MIT"

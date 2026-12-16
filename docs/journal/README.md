@@ -7,3 +7,4 @@ The program is built in public. Each week adds one entry from the
 | Week | Phase | Entry |
 |---|---|---|
 | 1 | 0 | [Week 1: lab setup and an agent from scratch](week-01.md) |
+| – | 0 | [Phase 0 note](phase-0.md) |

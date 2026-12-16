@@ -12,7 +12,7 @@ Version 1.0.0, released 2026-12-15. 20 weeks at 15 hours a week (300 hours), bui
 
 ## Phase 0: Lab setup and an agent from scratch (Week 1)
 
-**Status:** In progress
+**Status:** Done ([evidence](docs/journal/phase-0.md))
 
 **Durable core:** The agent loop without a framework; Step and token budgets, stop conditions; Structured traces from the first run.
 
@@ -24,7 +24,7 @@ Version 1.0.0, released 2026-12-15. 20 weeks at 15 hours a week (300 hours), bui
 
 ## Phase 1: Agent engineering (Weeks 2-5)
 
-**Status:** Planned
+**Status:** In progress
 
 **Durable core:** Tool design and actionable errors; Context budgets and memory; Evals as a merge gate; Cost and latency as first-class metrics.
 

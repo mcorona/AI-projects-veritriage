@@ -7,6 +7,8 @@ package's with each phase release.
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-15
+
 ### Added
 
 - Phase 0 agent loop (`veritriage.agent.loop`): calls the model, runs the tools it asks for after an
@@ -45,19 +47,22 @@ package's with each phase release.
 - The living curriculum (ADR-001): `curriculum/curriculum.yaml` generates the syllabus, the technology
   radar and the README progress table; CI fails on drift and warns on overdue entries; a scheduled
   workflow opens a quarterly review issue.
-- Preregistered targets for every phase (ADR-002), proposed and awaiting the author's confirmation.
+- Preregistered targets for every phase (ADR-002); the Phase 0 target is confirmed by the author and
+  frozen.
 - `docs/global-landscape.md`: protocols, security guidance and rules for agents in the United States,
   China and Europe, as of 2026-12-15.
 - `docs/assurance-case.md`: the top-level guarantee (no change to a protected branch without explicit
   human approval, even with compromised models), five independent sub-claims, and the evidence each needs.
 - `docs/threat-model.md`: assets, trust boundaries, the OWASP Top 10 for Agentic Applications applied to
-  VeriTriage, and a crosswalk to NIST and the TC260 agent annex. Every control is marked as planned.
+  VeriTriage, and a crosswalk to NIST and the TC260 agent annex. Every control starts as planned; the
+  Phase 0 controls moved to verified with their CI evidence.
 - Repository hygiene: CITATION.cff, CONTRIBUTING.md, CODEOWNERS, issue forms, a pull request template,
   and Dependabot for the pinned actions and the lockfile.
 - `veritriage.trace`: append-only JSONL traces with secret redaction, read by every later phase.
 - CI: lint, tests, the curriculum check, and the sec-mode security gates (Semgrep, gitleaks).
+- A test that pins the package version in `pyproject.toml` and `veritriage.__version__` together.
 
 ### Changed
 
-- Phase 0 is in progress: its status in `curriculum/curriculum.yaml` moves from planned to in-progress,
-  and the generated syllabus, radar and README progress table follow.
+- Phase 0 is done: its phase note records the exit test as passed, and Phase 1 is in progress. The
+  package version moves to 0.1.0, and the generated syllabus, radar and README progress table follow.

@@ -31,7 +31,8 @@ phases:
   - id: 0
     title: Lab setup and an agent from scratch
     weeks: [1, 1]
-    status: in-progress
+    status: done
+    evidence: docs/journal/phase-0.md
     durable:
       - The agent loop without a framework
       - Step and token budgets, stop conditions
@@ -46,7 +47,7 @@ phases:
   - id: 1
     title: Agent engineering
     weeks: [2, 5]
-    status: planned
+    status: in-progress
     durable:
       - Tool design and actionable errors
       - Context budgets and memory
