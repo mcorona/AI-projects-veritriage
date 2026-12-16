@@ -20,5 +20,9 @@ wheels/
 traces/
 evals/scratch/
 
+# Generated quality reports (crapper, dryer, mutator, and the LCOV coverage they read)
+.metrics/
+coverage/
+
 # macOS
 .DS_Store

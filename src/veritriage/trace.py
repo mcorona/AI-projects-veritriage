@@ -33,13 +33,21 @@ KINDS: tuple[str, ...] = (
 )
 
 REDACTED = "[REDACTED]"
+# Credential-like keys. `token` redacts in any case ("api_token", "token_id", "apiToken"), but a
+# count named `tokens` does not: the loop records token usage under that key, and a count is data,
+# not a credential.
 _SECRET_KEY = re.compile(
-    r"(api[_-]?key|secret|token|password|passwd|authorization|credential|private[_-]?key)", re.I
+    r"(api[_-]?key|secret|token(?!s\b)|password|passwd|authorization|credential"
+    r"|private[_-]?key)",
+    re.I,
 )
 
 
 def redact(value: Any) -> Any:
-    """Return a copy of `value` with credential-like keys masked, at any depth."""
+    """Return a copy of `value` with credential-like keys masked, at any depth.
+
+    Counts named `tokens` are data, not credentials, and stay readable.
+    """
     if isinstance(value, dict):
         return {
             k: REDACTED if isinstance(k, str) and _SECRET_KEY.search(k) else redact(v)

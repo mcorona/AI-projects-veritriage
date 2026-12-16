@@ -47,6 +47,34 @@ def test_redact_does_not_modify_its_input():
     assert original == {"token": "t", "nested": {"secret": "s"}}
 
 
+def test_token_counts_are_data_not_credentials(tmp_path):
+    payload = {"tokens": 42, "total_tokens": 900}
+    with TraceWriter(tmp_path, run_id="counts") as trace:
+        trace.emit("model_call", agent="agent", payload=payload)
+
+    text = (tmp_path / "counts.jsonl").read_text(encoding="utf-8")
+    assert '"tokens": 42' in text
+    assert '"total_tokens": 900' in text
+
+
+def test_redact_masks_credential_words_but_not_token_counts():
+    assert redact(
+        {
+            "tokens": 12,
+            "total_tokens": 900,
+            "api_token": "x",
+            "token": "y",
+            "token_id": "z",
+        }
+    ) == {
+        "tokens": 12,
+        "total_tokens": 900,
+        "api_token": REDACTED,
+        "token": REDACTED,
+        "token_id": REDACTED,
+    }
+
+
 def test_an_existing_run_is_never_overwritten(tmp_path):
     with TraceWriter(tmp_path, run_id="same"):
         pass

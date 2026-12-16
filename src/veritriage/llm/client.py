@@ -1,0 +1,61 @@
+"""The model interface the agent loop depends on.
+
+Provider SDKs and wire formats stay in this package. The loop sees only the types below, so a new
+provider adds one adapter and changes nothing in the agent. See ADR-003.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Sequence
+from dataclasses import dataclass
+from typing import Any, Literal, Protocol
+
+
+class ModelError(RuntimeError):
+    """A model call failed, or the reply does not have the expected shape.
+
+    The message never contains the API key or the body of the reply.
+    """
+
+
+@dataclass(frozen=True)
+class ToolSpec:
+    """A tool as the model sees it: a name, a description and a JSON Schema for its arguments."""
+
+    name: str
+    description: str
+    parameters: dict[str, Any]
+
+
+@dataclass(frozen=True)
+class ToolCall:
+    """One tool call the model asked for. `arguments` is the raw JSON text the model produced."""
+
+    id: str
+    name: str
+    arguments: str
+
+
+@dataclass(frozen=True)
+class Message:
+    """One entry of the conversation. Instructions and untrusted content use separate roles."""
+
+    role: Literal["system", "user", "assistant", "tool"]
+    content: str
+    tool_calls: tuple[ToolCall, ...] = ()
+    tool_call_id: str | None = None
+
+
+@dataclass(frozen=True)
+class Reply:
+    """What the model returned: its text, the tool calls it asked for, and the tokens it used."""
+
+    text: str
+    tool_calls: tuple[ToolCall, ...]
+    total_tokens: int
+
+
+class ChatClient(Protocol):
+    """Anything that can complete a conversation with a list of tools available."""
+
+    def complete(self, messages: Sequence[Message], tools: Sequence[ToolSpec]) -> Reply: ...

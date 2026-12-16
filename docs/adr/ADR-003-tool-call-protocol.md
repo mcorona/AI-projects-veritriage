@@ -67,7 +67,7 @@ for the `openai_compat` profile kind.**
 
 Reasons:
 
-- The two development profiles, `misaipower` and `local-qwen`, are both `openai_compat`. One adapter
+- The Phase 0 profile, `misaipower`, is `openai_compat`, so one adapter
   serves every Phase 0 run.
 - The provider returns each tool call as structured fields, so the loop parses less text and needs
   fewer parser tests. Option B would make the loop's own parser a trust boundary from the first lab.
@@ -100,6 +100,9 @@ Options not chosen:
 
 - One adapter, with the standard library's HTTP client and no new dependency. The tests use a scripted
   client and a local server, so they make no network call to a paid provider.
-- The live run depends on `misaipower` supporting tool calls. That is untested until the first smoke
-  run, and that run decides whether this ADR holds.
+- The live run depends on `misaipower` supporting tool calls. The first smoke run, on 2026-12-15,
+  passed: the model made structured calls for all three tools, the loop ran them through the
+  sandbox, and the run ended `finished` after 3 steps and 4,324 tokens. The trace is
+  `traces/7b116b3e73c8417e81a4e508e4e25a92.jsonl` (gitignored). Whether this ADR holds is still the
+  author's decision to record.
 - Phase 2 adds the other adapters against the same types in `src/veritriage/llm/client.py`.
