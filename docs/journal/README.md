@@ -7,4 +7,5 @@ The program is built in public. Each week adds one entry from the
 | Week | Phase | Entry |
 |---|---|---|
 | 1 | 0 | [Week 1: lab setup and an agent from scratch](week-01.md) |
+| 2 | 1 | [Week 2: the MCP server scans through the sandbox](week-02.md) |
 | – | 0 | [Phase 0 note](phase-0.md) |
