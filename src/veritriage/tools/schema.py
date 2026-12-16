@@ -1,8 +1,10 @@
 """Check a model's argument object against a tool's schema before the tool runs.
 
-Phase 0 schemas use only string properties, each optionally with `maxLength`, and optionally
-`required` and `enum`. Anything else in the arguments is refused, so a model cannot pass a field
-the tool did not declare, even when the schema sent to the provider omits `additionalProperties`.
+A property is a string (the default), with optional `maxLength` and `enum`, or an integer, with
+optional `minimum` and `maximum`; `required` lists the mandatory ones. Anything else in the
+arguments is refused, so a model cannot pass a field the tool did not declare, even when the schema
+sent to the provider omits `additionalProperties`. Types are strict: "7" and true are not integers.
+A schema type this check does not know fails closed.
 """
 
 from __future__ import annotations
@@ -22,7 +24,20 @@ def check_arguments(schema: dict[str, Any], arguments: dict[str, Any]) -> None:
     if missing:
         raise ToolError(f"missing required argument(s): {', '.join(missing)}")
     for name, value in arguments.items():
-        _check_string(name, value, properties[name])
+        rule = properties[name]
+        kind = rule.get("type", "string")
+        if kind not in _CHECKS:
+            raise ValueError(f"unsupported schema type {kind!r} for argument {name!r}")
+        _CHECKS[kind](name, value, rule)
+
+
+def _check_integer(name: str, value: Any, rule: dict[str, Any]) -> None:
+    if type(value) is not int:  # bool is a subclass of int; true is not a number here
+        raise ToolError(f"argument {name!r} must be an integer")
+    if "minimum" in rule and value < rule["minimum"]:
+        raise ToolError(f"argument {name!r} must be at least {rule['minimum']}")
+    if "maximum" in rule and value > rule["maximum"]:
+        raise ToolError(f"argument {name!r} must be at most {rule['maximum']}")
 
 
 def _check_string(name: str, value: Any, rule: dict[str, Any]) -> None:
@@ -32,3 +47,6 @@ def _check_string(name: str, value: Any, rule: dict[str, Any]) -> None:
         raise ToolError(f"argument {name!r} is longer than {rule['maxLength']} characters")
     if "enum" in rule and value not in rule["enum"]:
         raise ToolError(f"argument {name!r} must be one of: {', '.join(rule['enum'])}")
+
+
+_CHECKS = {"string": _check_string, "integer": _check_integer}
