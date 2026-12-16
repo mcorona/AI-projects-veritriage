@@ -6,8 +6,10 @@ so a failing CI job says exactly which control broke.
 
 from __future__ import annotations
 
+import json
 import os
 import socket
+import subprocess
 import sys
 from pathlib import Path
 
@@ -63,6 +65,37 @@ def no_new_privileges() -> bool:
     return "NoNewPrivs:\t1" in status
 
 
+SCANNERS = ("semgrep", "gitleaks", "osv-scanner")
+
+
+def scanners_installed() -> bool:
+    """The three vendored scanners exist and answer --version."""
+    for name in SCANNERS:
+        try:
+            result = subprocess.run(
+                [name, "--version"], capture_output=True, timeout=60, check=False
+            )
+        except (OSError, subprocess.TimeoutExpired):
+            return False
+        if result.returncode != 0:
+            return False
+    return True
+
+
+RULES_FILE = Path("/opt/veritriage/semgrep-rules.json")
+OSV_CACHE = Path("/opt/veritriage/cache/osv-scalibr")
+
+
+def scanner_data_present(rules_file: Path = RULES_FILE, osv_cache: Path = OSV_CACHE) -> bool:
+    """The vendored offline data exists: the merged Semgrep rules and the OSV databases."""
+    try:
+        rules = json.loads(rules_file.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return False
+    has_rules = isinstance(rules, dict) and isinstance(rules.get("rules"), list)
+    return has_rules and bool(rules["rules"]) and any(osv_cache.rglob("*.zip"))
+
+
 CHECKS = {
     "network is unreachable": no_network,
     "root filesystem is read-only": read_only_root,
@@ -70,6 +103,8 @@ CHECKS = {
     "runs as a non-root user": non_root,
     "all Linux capabilities are dropped": no_capabilities,
     "privilege escalation is blocked": no_new_privileges,
+    "the three scanners are installed and runnable": scanners_installed,
+    "the vendored scanner data is present": scanner_data_present,
 }
 
 
