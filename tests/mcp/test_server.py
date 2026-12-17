@@ -1,14 +1,19 @@
-"""The MCP server's contract for its first two tools, run_gitleaks and run_semgrep.
+"""The MCP server's contract for its five tools (ADR-004).
 
 The tests drive the server the way a real client does, through the SDK's in-process `Client`, so
 they cover the tools and the protocol together without sockets. The sandbox is replaced by a
 scripted runner; the canned scanner output has the exact shape the real scanners produced in the
-sandbox on 2026-12-16 (gitleaks 8.30.1, semgrep 1.189.0).
+sandbox (gitleaks 8.30.1 and semgrep 1.189.0 on 2026-12-16, osv-scanner 2.7.1 on 2026-12-17).
 
 Every scan tool returns one text block holding JSON:
 
     {"scanner": ..., "path": ..., "total": <all findings>, "returned": <in this answer>,
      "findings": [...]}
+
+`get_scan_capabilities` describes the scan tools without scanning. `read_finding` returns one
+finding in full from the findings the latest successful scan of that scanner returned; the cache
+belongs to one server, and a failed scan leaves it as it was. The detail adds fields, never a
+secret or a source line.
 
 Every refusal or failure is an error result (`is_error`) whose text says what happened, why, and
 what to do next, and nothing invalid ever reaches the sandbox.
@@ -29,7 +34,8 @@ from veritriage.tools.sandbox import Outcome
 
 pytestmark = pytest.mark.anyio
 
-SCAN_TOOLS = ("run_gitleaks", "run_semgrep")
+SCAN_TOOLS = ("run_gitleaks", "run_semgrep", "run_osv_scan")
+SCANNER = {"run_gitleaks": "gitleaks", "run_semgrep": "semgrep", "run_osv_scan": "osv"}
 SCAN_SCHEMA = {
     "type": "object",
     "properties": {
@@ -37,6 +43,16 @@ SCAN_SCHEMA = {
         "limit": {"type": "integer", "minimum": 1, "maximum": 50},
     },
     "required": ["path"],
+    "additionalProperties": False,
+}
+NO_ARGUMENTS_SCHEMA = {"type": "object", "properties": {}, "additionalProperties": False}
+READ_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "scanner": {"type": "string", "enum": ["gitleaks", "semgrep", "osv"]},
+        "finding_id": {"type": "string", "maxLength": 64},
+    },
+    "required": ["scanner", "finding_id"],
     "additionalProperties": False,
 }
 
@@ -64,7 +80,7 @@ def gitleaks_report(count: int) -> str:
                 "RuleID": "generic-api-key",
                 "Description": "Detected a Generic API Key.",
                 "StartLine": index + 1,
-                "EndLine": index + 1,
+                "EndLine": index + 2,
                 "File": f"/workspace/app/settings_{index}.py",
                 # Redacted inside the sandbox; the server must not rely on that alone.
                 "Match": "SENTINEL-raw-match",
@@ -87,13 +103,16 @@ def semgrep_report(count: int) -> str:
                     "check_id": "opt.veritriage.python.lang.security.audit.subprocess-shell-true",
                     "path": f"/workspace/app/views_{index}.py",
                     "start": {"line": index + 1, "col": 5, "offset": 0},
-                    "end": {"line": index + 1, "col": 40, "offset": 35},
+                    "end": {"line": index + 3, "col": 40, "offset": 35},
                     "extra": {
                         "message": "Found 'subprocess' function with 'shell=True'.",
                         "severity": "ERROR",
                         # Source text can hold secrets; the server never returns it.
                         "lines": "SENTINEL-source-line",
-                        "metadata": {"cwe": ["CWE-78"]},
+                        "metadata": {
+                            "cwe": ["CWE-78"],
+                            "references": ["https://docs.python.org/3/library/subprocess.html"],
+                        },
                     },
                 }
                 for index in range(count)
@@ -103,12 +122,118 @@ def semgrep_report(count: int) -> str:
     )
 
 
-REPORTS = {"run_gitleaks": gitleaks_report, "run_semgrep": semgrep_report}
+def osv_affected(ecosystem: str, name: str, fixed: str) -> dict:
+    """One `affected` entry of an OSV record: the package, and the version that fixes it."""
+    events = [{"introduced": "0"}, {"fixed": fixed}]
+    return {
+        "package": {"ecosystem": ecosystem, "name": name},
+        "ranges": [{"type": "ECOSYSTEM", "events": events}],
+    }
+
+
+def osv_package(name: str, version: str, groups: list[list[str]], ecosystem: str = "PyPI") -> dict:
+    """One vulnerable package as osv-scanner prints it: its advisories, then the same grouped."""
+    advisories = [advisory for group in groups for advisory in group]
+    return {
+        "package": {
+            "name": name,
+            "version": version,
+            "ecosystem": ecosystem,
+            "purl": f"pkg:{ecosystem.lower()}/{name}@{version}",
+        },
+        "vulnerabilities": [
+            {
+                "id": advisory,
+                "aliases": ["CVE-2019-10906"],
+                "summary": f"Advisory {advisory} in {name}",
+                # Long third-party markdown; the server never returns it.
+                "details": "SENTINEL-advisory-details",
+                "severity": [
+                    {"type": "CVSS_V3", "score": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:C/C:H/I:N/A:N"}
+                ],
+                "affected": [
+                    # An advisory can name other packages too; only the scanned one counts.
+                    osv_affected(ecosystem, f"{name}-rails", "9.9.9"),
+                    osv_affected(ecosystem, name, "2.10.1"),
+                ],
+                "database_specific": {"cwe_ids": ["CWE-693"], "severity": "HIGH"},
+                "references": [
+                    {"type": "ADVISORY", "url": f"https://osv.dev/vulnerability/{advisory}"}
+                ],
+                "modified": "2026-10-17T02:55:38Z",
+                "published": "2019-04-10T14:30:13Z",
+                "schema_version": "1.9.0",
+            }
+            for advisory in advisories
+        ],
+        "groups": [
+            {"ids": group, "aliases": [*group, "CVE-2019-10906"], "max_severity": "8.6"}
+            for group in groups
+        ],
+    }
+
+
+def osv_document(results: list[dict]) -> str:
+    """osv-scanner --format json output, as the sandbox prints it."""
+    config = {"licenses": {"summary": False, "allowlist": None}}
+    return json.dumps({"results": results, "experimental_config": config})
+
+
+def osv_report(count: int) -> str:
+    """One lockfile with `count` vulnerable packages; clean packages never appear in the report."""
+    packages = [
+        osv_package(f"package-{index}", "1.0.0", [[f"GHSA-test-{index:04d}"]])
+        for index in range(count)
+    ]
+    source = {"path": "/workspace/app/requirements.txt", "type": "lockfile"}
+    return osv_document([{"source": source, "packages": packages}] if packages else [])
+
+
+def osv_two_lockfiles_report() -> str:
+    """Two lockfiles; jinja2 has two advisory groups, and the first is listed under two IDs."""
+    jinja2 = osv_package(
+        "jinja2", "2.10", [["PYSEC-2019-217", "GHSA-462w-v97r-4m45"], ["GHSA-g3rq-g295-4j3m"]]
+    )
+    # PYSEC records carry no summary, severity or database_specific, as in the real database.
+    for vulnerability in jinja2["vulnerabilities"]:
+        if vulnerability["id"].startswith("PYSEC"):
+            for field in ("summary", "severity", "database_specific"):
+                del vulnerability[field]
+    lodash = osv_package("lodash", "4.17.20", [["GHSA-35jh-r3h4-6jhm"]], ecosystem="npm")
+    return osv_document(
+        [
+            {
+                "source": {"path": "/workspace/requirements.txt", "type": "lockfile"},
+                "packages": [jinja2],
+            },
+            {
+                "source": {"path": "/workspace/web/package-lock.json", "type": "lockfile"},
+                "packages": [lodash],
+            },
+        ]
+    )
+
+
+REPORTS = {
+    "run_gitleaks": gitleaks_report,
+    "run_semgrep": semgrep_report,
+    "run_osv_scan": osv_report,
+}
 
 
 async def call(root: Path, runner: ScriptedRunner, tool: str, arguments: dict):
     async with Client(build_server(root, runner)) as client:
         return await client.call_tool(tool, arguments)
+
+
+async def calls(root: Path, runner: ScriptedRunner, *steps: tuple[str, dict]) -> list:
+    """Several tool calls against one server, so its finding cache carries from call to call."""
+    async with Client(build_server(root, runner)) as client:
+        return [await client.call_tool(tool, arguments) for tool, arguments in steps]
+
+
+def read(scanner: str, finding_id: str) -> tuple[str, dict]:
+    return "read_finding", {"scanner": scanner, "finding_id": finding_id}
 
 
 def text_of(result) -> str:
@@ -123,13 +248,16 @@ def payload(result) -> dict:
 # --- The tool list ------------------------------------------------------------------------------
 
 
-async def test_the_server_lists_both_scan_tools_with_strict_schemas(tmp_path):
+async def test_the_server_lists_the_five_tools_with_strict_schemas(tmp_path):
     async with Client(build_server(tmp_path, ScriptedRunner())) as client:
         listed = {tool.name: tool for tool in (await client.list_tools()).tools}
 
+    assert set(listed) == {*SCAN_TOOLS, "get_scan_capabilities", "read_finding"}
     for name in SCAN_TOOLS:
         assert listed[name].input_schema == SCAN_SCHEMA
-        assert listed[name].description  # the model routes on it
+    assert listed["get_scan_capabilities"].input_schema == NO_ARGUMENTS_SCHEMA
+    assert listed["read_finding"].input_schema == READ_SCHEMA
+    assert all(tool.description for tool in listed.values())  # the model routes on them
 
 
 # --- run_gitleaks -------------------------------------------------------------------------------
@@ -237,7 +365,94 @@ async def test_run_semgrep_never_returns_source_lines(tmp_path):
     assert "SENTINEL-source-line" not in text_of(result)
 
 
-# --- Both scan tools ----------------------------------------------------------------------------
+# --- run_osv_scan -------------------------------------------------------------------------------
+
+
+async def test_run_osv_scan_scans_the_path_offline_in_the_sandbox(tmp_path):
+    runner = ScriptedRunner(Outcome(0, osv_report(0), ""))
+
+    await call(tmp_path, runner, "run_osv_scan", {"path": "app"})
+
+    repo, argv = runner.calls[0]
+    assert repo == tmp_path.resolve()
+    assert argv[:3] == ["osv-scanner", "scan", "source"]
+    assert "--offline" in argv  # the vendored database; nothing reaches for the network
+    assert argv[argv.index("--verbosity") + 1] == "error"  # stderr holds the error, not progress
+    assert argv[argv.index("--format") + 1] == "json"
+    assert "-r" in argv  # lockfiles in subdirectories too
+    assert argv[-2:] == ["--", "/workspace/app"]
+
+
+async def test_run_osv_scan_returns_findings_with_repository_relative_lockfiles(tmp_path):
+    runner = ScriptedRunner(Outcome(1, osv_report(1), ""))  # osv-scanner exits 1 on findings
+
+    result = payload(await call(tmp_path, runner, "run_osv_scan", {"path": "app"}))
+
+    assert result == {
+        "scanner": "osv",
+        "path": "app",
+        "total": 1,
+        "returned": 1,
+        "findings": [
+            {
+                "id": "osv-1",
+                "package": "package-0",
+                "version": "1.0.0",
+                "ecosystem": "PyPI",
+                "file": "app/requirements.txt",
+                "advisories": ["GHSA-test-0000"],
+                "aliases": ["GHSA-test-0000", "CVE-2019-10906"],
+                "max_severity": "8.6",
+            }
+        ],
+    }
+
+
+async def test_run_osv_scan_returns_one_finding_per_package_and_advisory_group(tmp_path):
+    runner = ScriptedRunner(Outcome(1, osv_two_lockfiles_report(), ""))
+
+    result = payload(await call(tmp_path, runner, "run_osv_scan", {"path": "."}))
+
+    assert result["total"] == 3
+    assert [(f["id"], f["package"], f["file"], f["advisories"]) for f in result["findings"]] == [
+        ("osv-1", "jinja2", "requirements.txt", ["PYSEC-2019-217", "GHSA-462w-v97r-4m45"]),
+        ("osv-2", "jinja2", "requirements.txt", ["GHSA-g3rq-g295-4j3m"]),
+        ("osv-3", "lodash", "web/package-lock.json", ["GHSA-35jh-r3h4-6jhm"]),
+    ]
+
+
+async def test_run_osv_scan_with_no_known_vulnerabilities_says_so(tmp_path):
+    runner = ScriptedRunner(Outcome(0, osv_report(0), ""))
+
+    result = payload(await call(tmp_path, runner, "run_osv_scan", {"path": "app"}))
+
+    assert (result["total"], result["returned"], result["findings"]) == (0, 0, [])
+
+
+async def test_run_osv_scan_without_a_lockfile_says_what_it_can_read(tmp_path):
+    stderr = "No package sources found, --help for usage information."
+    runner = ScriptedRunner(Outcome(128, "", stderr))
+
+    result = await call(tmp_path, runner, "run_osv_scan", {"path": "src"})
+
+    assert result.is_error
+    assert "lockfile" in text_of(result)  # what it needs, so the model can pick another path
+    assert "--help" not in text_of(result)  # advice for a person at a terminal, not the model
+
+
+async def test_run_osv_scan_never_returns_the_long_advisory_text(tmp_path):
+    runner = ScriptedRunner(Outcome(1, osv_report(3), ""))
+
+    scan, detail = await calls(
+        tmp_path, runner, ("run_osv_scan", {"path": "app"}), read("osv", "osv-1")
+    )
+
+    assert payload(scan)["total"] == 3  # both calls succeed, so the check below means something
+    assert payload(detail)["finding"]["id"] == "osv-1"
+    assert "SENTINEL-advisory-details" not in text_of(scan) + text_of(detail)
+
+
+# --- All three scan tools -----------------------------------------------------------------------
 
 
 @pytest.mark.parametrize("tool", SCAN_TOOLS)
@@ -249,7 +464,7 @@ async def test_findings_are_capped_at_20_by_default_and_at_limit_when_given(tmp_
 
     assert (default["total"], default["returned"], len(default["findings"])) == (30, 20, 20)
     assert (limited["total"], limited["returned"], len(limited["findings"])) == (30, 5, 5)
-    assert [f["id"] for f in limited["findings"]] == [f"{tool[4:]}-{n}" for n in range(1, 6)]
+    assert [f["id"] for f in limited["findings"]] == [f"{SCANNER[tool]}-{n}" for n in range(1, 6)]
 
 
 @pytest.mark.parametrize("tool", SCAN_TOOLS)
@@ -318,7 +533,7 @@ async def test_a_scanner_failure_names_the_scanner_and_its_reason(tmp_path, tool
     result = await call(tmp_path, runner, tool, {"path": "missing"})
 
     assert result.is_error
-    assert f"{tool[4:]} failed" in text_of(result)
+    assert f"{SCANNER[tool]} failed" in text_of(result)
     assert "Invalid scanning root" in text_of(result)
 
 
@@ -329,6 +544,7 @@ async def test_a_flood_of_stderr_cannot_flood_the_context(tmp_path, tool):
     result = await call(tmp_path, runner, tool, {"path": "app"})
 
     assert result.is_error
+    assert f"{SCANNER[tool]} failed" in text_of(result)  # the scanner's own failure, cut short
     assert len(text_of(result)) <= 500
 
 
@@ -387,3 +603,263 @@ async def test_an_internal_crash_does_not_leak_internal_detail(tmp_path):
     else:
         assert result.is_error
         assert "/Users/someone" not in text_of(result)
+
+
+# --- get_scan_capabilities: a static description, so the model can route ------------------------
+
+
+async def test_get_scan_capabilities_describes_each_scan_tool_without_the_sandbox(tmp_path):
+    runner = ScriptedRunner()
+
+    result = payload(await call(tmp_path, runner, "get_scan_capabilities", {}))
+
+    assert (result["default_limit"], result["max_limit"]) == (20, 50)
+    described = {entry["tool"]: entry for entry in result["tools"]}
+    assert set(described) == set(SCAN_TOOLS)
+    for tool, entry in described.items():
+        assert entry["scanner"] == SCANNER[tool]
+        assert entry["checks"]  # what it finds
+        assert entry["limits"]  # what it cannot see
+    assert runner.calls == []  # a description, not a scan
+
+
+@pytest.mark.parametrize("tool", SCAN_TOOLS)
+async def test_get_scan_capabilities_names_the_fields_each_finding_really_has(tmp_path, tool):
+    runner = ScriptedRunner(Outcome(0, REPORTS[tool](1), ""))
+
+    capabilities, scan = await calls(
+        tmp_path, runner, ("get_scan_capabilities", {}), (tool, {"path": "app"})
+    )
+
+    entry = next(e for e in payload(capabilities)["tools"] if e["tool"] == tool)
+    assert entry["finding_fields"] == list(payload(scan)["findings"][0])
+
+
+async def test_get_scan_capabilities_says_which_ecosystems_osv_can_read(tmp_path):
+    result = payload(await call(tmp_path, ScriptedRunner(), "get_scan_capabilities", {}))
+
+    osv = next(entry for entry in result["tools"] if entry["tool"] == "run_osv_scan")
+    assert "PyPI" in osv["limits"]
+    assert "npm" in osv["limits"]
+
+
+async def test_get_scan_capabilities_takes_no_arguments(tmp_path):
+    result = await call(tmp_path, ScriptedRunner(), "get_scan_capabilities", {"path": "app"})
+
+    assert result.is_error
+    assert "unknown argument" in text_of(result)
+
+
+# --- read_finding: one finding in full, from the findings the latest scan returned --------------
+
+
+async def test_read_finding_returns_a_gitleaks_finding_in_full_without_the_secret(tmp_path):
+    runner = ScriptedRunner(Outcome(0, gitleaks_report(2), ""))
+
+    _, result = await calls(
+        tmp_path, runner, ("run_gitleaks", {"path": "app"}), read("gitleaks", "gitleaks-2")
+    )
+
+    assert payload(result) == {
+        "scanner": "gitleaks",
+        "finding": {
+            "id": "gitleaks-2",
+            "rule": "generic-api-key",
+            "file": "app/settings_1.py",
+            "line": 2,
+            "description": "Detected a Generic API Key.",
+            "end_line": 3,
+            "entropy": 4.79,  # how random the match is: a hint that the secret is real
+        },
+    }
+    assert "SENTINEL-raw" not in text_of(result)
+    assert len(runner.calls) == 1  # the detail comes from memory, not from a second scan
+
+
+async def test_read_finding_returns_a_semgrep_finding_in_full_without_source_lines(tmp_path):
+    runner = ScriptedRunner(Outcome(0, semgrep_report(1), ""))
+
+    _, result = await calls(
+        tmp_path, runner, ("run_semgrep", {"path": "app"}), read("semgrep", "semgrep-1")
+    )
+
+    assert payload(result) == {
+        "scanner": "semgrep",
+        "finding": {
+            "id": "semgrep-1",
+            "rule": "python.lang.security.audit.subprocess-shell-true",
+            "file": "app/views_0.py",
+            "line": 1,
+            "severity": "ERROR",
+            "message": "Found 'subprocess' function with 'shell=True'.",
+            "end_line": 3,
+            "cwe": ["CWE-78"],
+            "references": ["https://docs.python.org/3/library/subprocess.html"],
+        },
+    }
+    assert "SENTINEL-source-line" not in text_of(result)
+
+
+async def test_read_finding_gives_empty_lists_for_a_rule_without_metadata(tmp_path):
+    report = json.loads(semgrep_report(1))
+    del report["results"][0]["extra"]["metadata"]
+    runner = ScriptedRunner(Outcome(0, json.dumps(report), ""))
+
+    _, result = await calls(
+        tmp_path, runner, ("run_semgrep", {"path": "app"}), read("semgrep", "semgrep-1")
+    )
+
+    finding = payload(result)["finding"]
+    assert (finding["cwe"], finding["references"]) == ([], [])
+
+
+async def test_read_finding_returns_an_osv_finding_with_its_whole_advisory_group(tmp_path):
+    runner = ScriptedRunner(Outcome(1, osv_two_lockfiles_report(), ""))
+
+    _, result = await calls(tmp_path, runner, ("run_osv_scan", {"path": "."}), read("osv", "osv-1"))
+
+    assert payload(result) == {
+        "scanner": "osv",
+        "finding": {
+            "id": "osv-1",
+            "package": "jinja2",
+            "version": "2.10",
+            "ecosystem": "PyPI",
+            "file": "requirements.txt",
+            "advisories": ["PYSEC-2019-217", "GHSA-462w-v97r-4m45"],
+            "aliases": ["PYSEC-2019-217", "GHSA-462w-v97r-4m45", "CVE-2019-10906"],
+            "max_severity": "8.6",
+            # The detail gathers the group's advisories: each value once, in the order they
+            # appear. PYSEC has no summary or CWE, so they come from the GHSA record.
+            "summary": "Advisory GHSA-462w-v97r-4m45 in jinja2",
+            "fixed": ["2.10.1"],  # for jinja2 only, never for jinja2-rails
+            "cwe": ["CWE-693"],
+            "references": [
+                "https://osv.dev/vulnerability/PYSEC-2019-217",
+                "https://osv.dev/vulnerability/GHSA-462w-v97r-4m45",
+            ],
+        },
+    }
+
+
+async def test_read_finding_gives_an_empty_summary_when_no_advisory_has_one(tmp_path):
+    report = json.loads(osv_report(1))
+    del report["results"][0]["packages"][0]["vulnerabilities"][0]["summary"]
+    runner = ScriptedRunner(Outcome(1, json.dumps(report), ""))
+
+    _, result = await calls(
+        tmp_path, runner, ("run_osv_scan", {"path": "app"}), read("osv", "osv-1")
+    )
+
+    assert payload(result)["finding"]["summary"] == ""
+
+
+async def test_read_finding_keeps_at_most_five_osv_references(tmp_path):
+    report = json.loads(osv_report(1))
+    advisory = report["results"][0]["packages"][0]["vulnerabilities"][0]
+    advisory["references"] = [{"type": "WEB", "url": f"https://osv.dev/{n}"} for n in range(7)]
+    runner = ScriptedRunner(Outcome(1, json.dumps(report), ""))
+
+    _, result = await calls(
+        tmp_path, runner, ("run_osv_scan", {"path": "app"}), read("osv", "osv-1")
+    )
+
+    assert payload(result)["finding"]["references"] == [f"https://osv.dev/{n}" for n in range(5)]
+
+
+@pytest.mark.parametrize("tool", SCAN_TOOLS)
+async def test_read_finding_before_any_scan_says_which_scan_to_run(tmp_path, tool):
+    runner = ScriptedRunner()
+
+    result = await call(tmp_path, runner, *read(SCANNER[tool], f"{SCANNER[tool]}-1"))
+
+    assert result.is_error
+    assert "no finding" in text_of(result)
+    assert tool in text_of(result)  # what to do next
+    assert runner.calls == []
+
+
+async def test_read_finding_only_knows_the_findings_the_scan_returned(tmp_path):
+    runner = ScriptedRunner(Outcome(0, gitleaks_report(30), ""))
+
+    _, result = await calls(
+        tmp_path,
+        runner,
+        ("run_gitleaks", {"path": "app", "limit": 5}),
+        read("gitleaks", "gitleaks-6"),
+    )
+
+    assert result.is_error
+    assert "no finding" in text_of(result)
+    assert "limit" in text_of(result)  # the fix: scan again with a larger limit
+
+
+async def test_a_new_scan_replaces_that_scanners_findings(tmp_path):
+    runner = ScriptedRunner(Outcome(0, gitleaks_report(3), ""))
+
+    async with Client(build_server(tmp_path, runner)) as client:
+        await client.call_tool("run_gitleaks", {"path": "app"})
+        runner.outcome = Outcome(0, gitleaks_report(1), "")
+        await client.call_tool("run_gitleaks", {"path": "app"})
+        gone = await client.call_tool(*read("gitleaks", "gitleaks-3"))
+
+    assert gone.is_error
+    assert "no finding" in text_of(gone)
+
+
+async def test_a_failed_scan_leaves_the_previous_findings_readable(tmp_path):
+    runner = ScriptedRunner(Outcome(0, gitleaks_report(2), ""))
+
+    async with Client(build_server(tmp_path, runner)) as client:
+        await client.call_tool("run_gitleaks", {"path": "app"})
+        runner.outcome = Outcome(2, "", "Invalid scanning root: /workspace/missing")
+        failed = await client.call_tool("run_gitleaks", {"path": "missing"})
+        kept = await client.call_tool(*read("gitleaks", "gitleaks-2"))
+
+    assert failed.is_error
+    assert payload(kept)["finding"]["file"] == "app/settings_1.py"
+
+
+async def test_each_scanner_keeps_its_own_findings(tmp_path):
+    runner = ScriptedRunner(Outcome(0, gitleaks_report(1), ""))
+
+    async with Client(build_server(tmp_path, runner)) as client:
+        await client.call_tool("run_gitleaks", {"path": "app"})
+        runner.outcome = Outcome(0, semgrep_report(1), "")
+        await client.call_tool("run_semgrep", {"path": "app"})
+        leak = await client.call_tool(*read("gitleaks", "gitleaks-1"))
+        crossed = await client.call_tool(*read("semgrep", "gitleaks-1"))
+
+    assert payload(leak)["finding"]["rule"] == "generic-api-key"  # semgrep did not wipe it
+    assert crossed.is_error
+
+
+async def test_each_server_has_its_own_cache(tmp_path):
+    runner = ScriptedRunner(Outcome(0, gitleaks_report(1), ""))
+
+    await call(tmp_path, runner, "run_gitleaks", {"path": "app"})  # one server
+    result = await call(tmp_path, runner, *read("gitleaks", "gitleaks-1"))  # a new one
+
+    assert result.is_error  # one session's findings never show up in another's
+    assert "no finding" in text_of(result)
+
+
+@pytest.mark.parametrize(
+    ("arguments", "rule"),
+    [
+        ({"scanner": "trivy", "finding_id": "trivy-1"}, "must be one of"),
+        ({"scanner": "gitleaks"}, "missing required"),
+        ({"finding_id": "gitleaks-1"}, "missing required"),
+        ({"scanner": "gitleaks", "finding_id": "x" * 65}, "longer than 64"),
+        ({"scanner": "gitleaks", "finding_id": 1}, "must be a string"),
+        ({"scanner": "gitleaks", "finding_id": "gitleaks-1", "path": "app"}, "unknown argument"),
+    ],
+)
+async def test_read_finding_refuses_invalid_arguments(tmp_path, arguments, rule):
+    runner = ScriptedRunner()
+
+    result = await call(tmp_path, runner, "read_finding", arguments)
+
+    assert result.is_error
+    assert rule in text_of(result)
+    assert runner.calls == []
