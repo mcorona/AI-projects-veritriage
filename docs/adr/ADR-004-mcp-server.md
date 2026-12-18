@@ -1,7 +1,7 @@
 # ADR-004: The Phase 1 MCP server: five tools, the official SDK, scanners in the sandbox
 
-- **Status:** Proposed. The decisions below are recommended by Claude for the author to verify. The
-  status moves to Accepted when the author records it.
+- **Status:** Accepted by the author on 2026-12-18. Decision 3 was added on that date to record the
+  details the lab settled while building the server.
 - **Date:** 2026-12-16
 
 ## Context
@@ -27,7 +27,8 @@ server speaks MCP.
 
 Full scanner output is far larger than any context window should hold, so scan tools return a
 capped list of findings and `read_finding` fetches one detail on demand. The detail cache is
-bounded and per-session, and every secret-like value in it is redacted before it is stored. This
+bounded and belongs to one server instance, and every secret-like value in it is redacted before it
+is stored (Decision 3). This
 serves both durables at once: small orthogonal tools, and outputs that fit a context budget.
 
 Every error follows one contract, so the model always knows what to do next: what happened, why,
@@ -51,11 +52,36 @@ rules and the OSV database they need, so the sandbox keeps its `--network none` 
 runtime. The server on the host calls `sandbox/run.sh` with an argument list, never a shell, and
 parses only size-capped JSON from the sandbox's stdout. Scanner output is data, not instructions.
 
+## Decision 3: the details the lab settled
+
+Recorded on 2026-12-18. The server in `src/veritriage/mcp/server.py` and its contract in
+`tests/mcp/test_server.py` already follow each point.
+
+- **The SDK's low-level `Server`, not `MCPServer`.** A probe against `mcp` 2.3.0 showed that the
+  high-level server drops unknown arguments and coerces `"7"` and `true` into integers before the
+  tool sees them. The low-level server hands over the raw arguments, so
+  `veritriage.tools.schema.check_arguments` stays the one validator for every tool call, in the
+  agent loop and in the server.
+- **One cache per server instance.** `build_server` creates the cache, so two servers never share
+  findings. Over stdio, one server instance serves one client session.
+- **The latest scan replaces its scanner's cache.** A successful scan stores the findings it
+  returns, at most `limit` (50 at most), and drops that scanner's earlier ones, so the cache holds
+  at most 150 findings across the three scanners. A failed scan leaves the cache as it was. When
+  `read_finding` misses, its error says to run the scan first, or to raise `limit` and scan again.
+- **The detail holds only named fields.** gitleaks redacts the secret inside the sandbox
+  (`--redact`), and the detail never copies the secret or the match. The Semgrep detail never
+  copies the source lines. A Semgrep rule message can quote matched code through metavariables,
+  so `message` is not guaranteed to be free of source text.
+- **The capabilities are static.** `get_scan_capabilities` returns a fixed description of each scan
+  tool (its scanner, checks, limits and finding fields) and the default and maximum `limit`. It
+  does not probe the sandbox, so it cannot report a scanner missing from the image; a scan then
+  fails with that scanner's own error.
+
 ## Consequences
 
 - One new runtime dependency, `mcp`, pinned and supply-chain checked; the sandbox image grows with
   the vendored scanners and their offline data.
-- The server is stateful per session (the bounded finding cache); state is in memory only, so a
+- The server is stateful per instance (the bounded finding cache); state is in memory only, so a
   restart loses nothing but convenience.
 - The unit tests drive the server through the SDK's in-memory client session, so they test the
   tools and the protocol together without sockets.
