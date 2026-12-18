@@ -9,3 +9,4 @@ Each decision states what was decided, why, what it costs, and what was not chos
 | [ADR-003](ADR-003-tool-call-protocol.md) | How the model's tool calls reach the agent loop | Accepted |
 | [ADR-004](ADR-004-mcp-server.md) | The Phase 1 MCP server: five tools, the official SDK, scanners in the sandbox | Accepted |
 | [ADR-005](ADR-005-sandbox-base-image.md) | The sandbox base image comes from the AWS mirror, pinned by digest | Accepted |
+| [ADR-006](ADR-006-trusted-scanner-configuration.md) | The scanners ignore the scanned repository's own configuration | Accepted |
