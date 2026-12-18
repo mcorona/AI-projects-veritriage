@@ -54,6 +54,30 @@
 - Opened PR #18 and squash-merged it as `36df194` after all five CI checks passed. The full suite
   stands at 219 passing tests. The week 2 deliverable is done: an MCP server with five tools and
   unit tests.
+- Accepted ADR-003 and ADR-004 on 2026-12-18 (#21, `7d7cf08`). ADR-004 gained Decision 3: the
+  low-level SDK server, one cache per server instance, the latest scan replacing its scanner's
+  cache, a failed scan leaving the cache unchanged, named detail fields only, static capabilities,
+  and the Semgrep message caveat.
+- Probed gitleaks 8.30.1, semgrep 1.189.0, and osv-scanner 2.7.1 in the sandbox for repository-
+  controlled scanner configuration. Each probe ran the server's exact argv against temporary
+  synthetic fixtures. Recorded ADR-006 (#22, `63578cd`): flags and a trusted gitleaks config
+  neutralize every input except `.gitleaksignore` in the scanned directory, which is disclosed in
+  `notes`; semgrep's size limit is disabled and the sandbox bounds the scan; three residual risks
+  are named; unit and end-to-end contracts verify each control.
+- Wrote the red contracts (`eacb522`, `d2e922e`): unit contract 16 failed and 217 passed; sandbox
+  contract 11 failed and 3 passed. Built the implementation (`4847b24`) with the trusted
+  `/opt/veritriage/gitleaks.toml`, the new scanner flags, `notes`, and the `lstat`-only
+  `.gitleaksignore` disclosure. Added boundary tests for dangling links, targets below the ignore
+  file, and inaccessible checks that fail closed.
+- Quality gates on the final implementation: dryer no duplicates, crapper worst CRAP 10.0,
+  mutator 68 killed and 0 survived with 2 pre-existing uncovered sites. Security gates: semgrep,
+  gitleaks staged, and osv-scanner exit 0; two security-review slices found 0 high/medium issues.
+- Opened PR #23 (`3dfb285`). Its first CI run failed the `sandbox` job on Linux because pytest's
+  `tmp_path` is owner-only `0700` for the runner user while the image runs as UID 10001. Fixed with
+  `open_to_sandbox()` in `3e1377b` (fixture directories 0755, files 0644). All five CI checks then
+  passed: curriculum, lint, test, sec-gates, and sandbox.
+- Marked the ADR-006 control Verified in the threat model with the sandbox CI evidence (#24,
+  `b3d7cb3`). Merged Dependabot PR #2 (`0e53033`).
 
 ## Did not work, and why
 
@@ -80,9 +104,16 @@
   anything.
 - The output cap is a real limit for osv-scanner. It prints 24 to 38 KB of JSON per vulnerable
   package, so a lockfile with roughly 50 to 80 vulnerable packages is refused as too large.
+- The three scanner probe subagents failed three times with the gateway's `claude-sonnet-5-5`
+  circuit-breaker 503. Switching to forks on the session model let all three probes finish. The
+  fallback is now recorded as a global rule.
+- The first PR #23 CI sandbox run failed on Linux for fixture permissions, not scanner behavior:
+  the container's UID 10001 could not enter pytest's owner-only `tmp_path`. macOS Docker Desktop
+  masked it locally. `open_to_sandbox()` fixed the fixture mode and the next run passed.
+- Dependabot PR #3 (`uv_build` range) remains open; the rebase request did not update it.
 
 ## Open question
 
-ADR-004's five tools now answer the contract, and the probe showed that a scanned repository's own
-configuration files can hide findings. Does the author accept ADR-004 as written, and does the
-trusted-configuration pull request come before the week 3 memory lab?
+Week 3's lab is "The agent remembers earlier findings in the same repository", with tokens and
+hits with and without memory as the deliverable. What memory boundary and context budget should the
+lab use, while keeping `misaipower` on synthetic data only?
