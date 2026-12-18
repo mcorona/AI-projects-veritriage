@@ -76,8 +76,21 @@ def plant_token(root: Path, relative: str = "config.py", comment: str = "") -> N
     write(root, relative, f'token = "{fake_github_token()}"{comment}\n')
 
 
+def open_to_sandbox(root: Path) -> None:
+    """Let the sandbox's unprivileged UID read the fixture on Linux.
+
+    pytest creates tmp_path as owner-only (0700), owned by the CI runner's user. Docker on a
+    Linux runner keeps that ownership, while the image runs as 10001:10001 and cannot enter
+    /workspace. These fixtures hold only synthetic data, so they can be world-readable.
+    """
+    root.chmod(0o755)
+    for path in root.rglob("*"):
+        path.chmod(0o755 if path.is_dir() else 0o644)
+
+
 async def scan(root: Path, runner: SandboxRunner, tool: str, path: str = ".") -> dict:
     """One scan through the real server. An error answer fails the test and shows its text."""
+    open_to_sandbox(root)
     async with Client(build_server(root, runner)) as client:
         result = await client.call_tool(tool, {"path": path})
     text = "".join(block.text for block in result.content)
