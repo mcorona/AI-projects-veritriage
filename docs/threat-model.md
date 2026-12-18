@@ -13,6 +13,7 @@
 | Tool allowlists, strict parameter schemas, and no shell outside the sandbox (ASI02) | Verified | `tests/agent/test_loop.py`, `tests/tools/test_repo.py`, `tests/tools/test_sandbox.py`, in the `test` CI job |
 | Repository code runs only inside the sandbox, never on the host (ASI05) | Verified | `make sandbox-check` (the `sandbox` CI job) and `tests/tools/test_sandbox.py` |
 | Step and token budgets on every run (ASI08) | Verified | `tests/agent/test_loop.py`, in the `test` CI job |
+| Scanners ignore the scanned repository's own configuration (ADR-006) | Verified | `tests/mcp/test_server_sandbox.py`, in the `sandbox` CI job |
 | Every other control in the tables below | Planned | Its phase, as listed |
 
 ## What is being protected
@@ -70,7 +71,7 @@ flowchart LR
 
 | Boundary | What crosses it | Main control |
 |---|---|---|
-| TB1 | Repository content into the agents | Content is quoted as data; the planner never reads it raw; the scanners ignore the repository's own scanner configuration (ADR-006, implemented) |
+| TB1 | Repository content into the agents | Content is quoted as data; the planner never reads it raw; the scanners ignore the repository's own scanner configuration (ADR-006, verified) |
 | TB2 | Model output into tool calls | Cedar authorizes each call, independent of the model |
 | TB3 | Agent proposals into the approval queue | Authenticated agents; a proposal executes nothing |
 | TB4 | The proposal shown to a person | Raw diff and evidence, not an agent's summary |
