@@ -1,7 +1,8 @@
 # ADR-006: The scanners ignore the scanned repository's own configuration
 
 - **Status:** Accepted by the author on 2026-12-18. Decisions 2, 3 and 4 were recommended by Claude
-  and accepted by the author on that date. The implementation is planned.
+  and accepted by the author on that date. Implemented on 2026-12-18; the end-to-end tests run in
+  the `sandbox` CI job.
 - **Date:** 2026-12-18
 
 ## Context

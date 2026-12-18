@@ -1,0 +1,4 @@
+title = "veritriage trusted"
+
+[extend]
+useDefault = true

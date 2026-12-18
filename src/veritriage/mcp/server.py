@@ -6,7 +6,10 @@ so `veritriage.tools.schema.check_arguments` stays the one validator for every t
 
 All three scanners share one schema, one sandbox reader, and one success envelope.
 Each finding is rebuilt field by field, so a sandbox that leaked a secret or a source line could
-not put it into the model's answer. The contract is `tests/mcp/test_server.py`.
+not put it into the model's answer. ADR-006: every argument list neutralizes the scanned
+repository's own scanner configuration, and a `.gitleaksignore` in the scanned directory is
+disclosed in `notes` because no gitleaks flag overrides it. The contract is
+`tests/mcp/test_server.py`.
 """
 
 from __future__ import annotations
@@ -40,7 +43,8 @@ SCAN_TOOLS = {
     "run_gitleaks": {
         "scanner": "gitleaks",
         "checks": "Find potential secrets in files under a path. Results are redacted.",
-        "limits": "Scans current files, not Git history. A match does not prove a key is active.",
+        "limits": "Scans current files, not Git history. A match does not prove a key is active. "
+        "A .gitleaksignore in the scanned directory can hide findings and is reported in notes.",
         "finding_fields": ["id", "rule", "file", "line", "description"],
     },
     "run_semgrep": {
@@ -104,7 +108,23 @@ def _ok(data: dict) -> types.CallToolResult:
     return types.CallToolResult(content=[types.TextContent(type="text", text=json.dumps(data))])
 
 
-def _scan_ok(scanner: str, path: str, total: int, findings: list) -> types.CallToolResult:
+def _gitleaks_notes(target: Path) -> list[str]:
+    """Check only the directory entry at the confined target, never its contents (ADR-006)."""
+    try:
+        (target / ".gitleaksignore").lstat()
+    except (FileNotFoundError, NotADirectoryError):
+        return []
+    except OSError:
+        raise ToolError("could not check .gitleaksignore; check directory permissions") from None
+    return [
+        "Gitleaks honors .gitleaksignore in the scanned directory. "
+        "Listed findings may be hidden, so the results may be incomplete."
+    ]
+
+
+def _scan_ok(
+    scanner: str, path: str, total: int, findings: list, notes: list[str]
+) -> types.CallToolResult:
     """The shared success envelope for every scan tool."""
     return _ok(
         {
@@ -113,6 +133,7 @@ def _scan_ok(scanner: str, path: str, total: int, findings: list) -> types.CallT
             "total": total,
             "returned": len(findings),
             "findings": findings,
+            "notes": notes,
         }
     )
 
@@ -274,9 +295,8 @@ def _osv_detail(number: int, public: dict, extras: dict) -> dict:
     return {"id": f"osv-{number}", **public, **extras}
 
 
-def _gitleaks_argv(target: str) -> list[str]:
-    """The gitleaks command for one sandbox path; the secret is redacted inside the sandbox."""
-    return [
+SCANNER_ARGV = {
+    "gitleaks": [
         "gitleaks",
         "dir",
         "--no-banner",
@@ -290,14 +310,16 @@ def _gitleaks_argv(target: str) -> list[str]:
         "0",
         "--log-level",
         "error",
-        "--",
-        target,
-    ]
-
-
-def _semgrep_argv(target: str) -> list[str]:
-    """The semgrep command for one sandbox path, with the vendored rules."""
-    return [
+        # The trusted config in the image, never a repository's .gitleaks.toml.
+        "--config",
+        "/opt/veritriage/gitleaks.toml",
+        # Keeps the repository root's .gitleaksignore out of the scan; gitleaks still honors one
+        # beside the target, which _gitleaks_notes discloses.
+        "--gitleaks-ignore-path",
+        "/opt/veritriage",
+        "--ignore-gitleaks-allow",
+    ],
+    "semgrep": [
         "semgrep",
         "scan",
         # The rules merged at build time into one file (sandbox/merge_rules.py).
@@ -307,14 +329,12 @@ def _semgrep_argv(target: str) -> list[str]:
         "--metrics=off",  # nothing about the scan leaves the machine
         "--disable-version-check",  # no network in the sandbox
         "--quiet",
-        "--",
-        target,
-    ]
-
-
-def _osv_argv(target: str) -> list[str]:
-    """The osv-scanner command for one sandbox path, offline against the vendored database."""
-    return [
+        "--disable-nosem",
+        "--x-ignore-semgrepignore-files",
+        "--exclude=.git",  # Disabling ignores removes Semgrep's default exclusions too.
+        "--max-target-bytes=0",  # The sandbox bounds memory and time instead of skipping files.
+    ],
+    "osv": [
         "osv-scanner",
         "scan",
         "source",
@@ -324,9 +344,17 @@ def _osv_argv(target: str) -> list[str]:
         "--format",
         "json",
         "-r",  # lockfiles in subdirectories too
-        "--",  # the path can never be read as an option
-        target,
-    ]
+        "--config",
+        "/dev/null",  # An empty configuration overrides one beside each lockfile.
+        "--no-ignore",
+    ],
+}
+"""The commands for one sandbox path; ADR-006 options neutralize repository configuration."""
+
+
+def _scanner_argv(scanner: str, target: str) -> list[str]:
+    """The scanner command for `target`; no path can be read as an option after `--`."""
+    return [*SCANNER_ARGV[scanner], "--", target]
 
 
 def _read_report(
@@ -494,22 +522,23 @@ async def _call_tool(root: Path, runner: Runner, cache: dict, params) -> types.C
         if params.name not in SCAN_TOOLS:
             return _error(f"unknown tool: {params.name}")
         check_arguments(SCAN_SCHEMA, arguments)  # 1. the rulebook
-        target = (  # 2. the path guard
-            "/workspace"
-            if arguments["path"] == "."
-            else "/workspace/" + confine(root, arguments["path"])
-        )
+        path = arguments["path"]
+        relative = "." if path == "." else confine(root, path)
+        target = (Path("/workspace") / relative).as_posix()
         limit = arguments.get("limit", DEFAULT_LIMIT)
         scanner = SCAN_TOOLS[params.name]["scanner"]
+        notes: list[str] = []
+        argv = _scanner_argv(scanner, target)
         if params.name == "run_gitleaks":
-            report = _read_report(runner, root, _gitleaks_argv(target), scanner, _expect_gitleaks)
+            notes = _gitleaks_notes(root / relative)
+            report = _read_report(runner, root, argv, scanner, _expect_gitleaks)
         elif params.name == "run_semgrep":
-            report = _read_report(runner, root, _semgrep_argv(target), scanner, _expect_results)
+            report = _read_report(runner, root, argv, scanner, _expect_results)
         else:
             report = _read_report(
                 runner,
                 root,
-                _osv_argv(target),
+                argv,
                 scanner,
                 _expect_osv,
                 ok_codes=(0, 1),  # osv-scanner exits 1 when it finds vulnerabilities
@@ -521,7 +550,7 @@ async def _call_tool(root: Path, runner: Runner, cache: dict, params) -> types.C
         return _error(str(err))
     except Exception:
         return _error("the scan failed unexpectedly; try again")
-    return _scan_ok(scanner, arguments["path"], len(report), findings)
+    return _scan_ok(scanner, path, len(report), findings, notes)
 
 
 def build_server(root: Path, runner: Runner) -> Server:

@@ -647,6 +647,49 @@ async def test_the_gitleaksignore_note_never_reads_the_file(tmp_path, kind):
     assert ".gitleaksignore" in note
 
 
+async def test_a_dangling_gitleaksignore_still_triggers_a_warning(tmp_path):
+    (tmp_path / ".gitleaksignore").symlink_to("missing")
+    runner = ScriptedRunner()
+
+    answer = payload(await call(tmp_path, runner, "run_gitleaks", {"path": "."}))
+
+    [note] = answer["notes"]
+    assert ".gitleaksignore" in note and "incomplete" in note
+    assert "missing" not in note
+
+
+@pytest.mark.parametrize("target", ["app", "app/main.py"])
+async def test_an_ignore_file_above_the_target_needs_no_warning(tmp_path, target):
+    (tmp_path / ".gitleaksignore").touch()
+    (tmp_path / "app").mkdir()
+    (tmp_path / "app" / "main.py").touch()
+    runner = ScriptedRunner()
+
+    answer = payload(await call(tmp_path, runner, "run_gitleaks", {"path": target}))
+
+    assert answer["notes"] == []
+    assert runner.calls[0][1][-2:] == ["--", f"/workspace/{target}"]
+
+
+async def test_an_inaccessible_ignore_check_is_not_a_clean_scan(tmp_path, monkeypatch):
+    original = Path.lstat
+
+    def deny_ignore_check(path):
+        if path.name == ".gitleaksignore":
+            raise PermissionError("private host path")
+        return original(path)
+
+    monkeypatch.setattr(Path, "lstat", deny_ignore_check)
+    runner = ScriptedRunner()
+
+    result = await call(tmp_path, runner, "run_gitleaks", {"path": "."})
+
+    assert result.is_error
+    assert ".gitleaksignore" in text_of(result)
+    assert "private host path" not in text_of(result)
+    assert runner.calls == []
+
+
 async def test_a_path_outside_the_repository_is_refused_before_any_gitleaksignore_check(tmp_path):
     root = tmp_path / "repo"
     root.mkdir()

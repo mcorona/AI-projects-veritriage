@@ -34,7 +34,7 @@ to run offline. The image has no network at runtime, so a scan can never downloa
 | Scanner | Version | Offline data |
 |---|---|---|
 | semgrep | 1.189.0, from PyPI | The `python`, `generic` and `yaml` rule sets from the semgrep-rules repository at a pinned commit, merged into `/opt/veritriage/semgrep-rules.json` (729 rules from 688 files) |
-| gitleaks | 8.30.1, official release binary | Rules are embedded in the binary |
+| gitleaks | 8.30.1, official release binary | Rules are embedded in the binary; `/opt/veritriage/gitleaks.toml` selects them with `[extend] useDefault = true` (ADR-006) |
 | osv-scanner | 2.7.1, official release binary | The PyPI and npm OSV databases, at `/opt/veritriage/cache/osv-scalibr` |
 
 The binaries are checksum-verified against the releases' checksum files at build time, and the

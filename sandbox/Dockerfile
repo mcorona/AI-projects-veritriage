@@ -84,6 +84,8 @@ RUN curl -fsSL "https://codeload.github.com/semgrep/semgrep-rules/tar.gz/${RULES
     && rm -rf /tmp/rules.tgz /tmp/semgrep-rules /tmp/merge_rules.py
 
 COPY --chown=root:root --chmod=0555 check.py /opt/veritriage/check.py
+# Keep the trusted gitleaks configuration outside the repository mount (ADR-006).
+COPY --chown=root:root --chmod=0444 gitleaks.toml /opt/veritriage/gitleaks.toml
 
 WORKDIR /workspace
 USER 10001:10001
