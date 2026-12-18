@@ -1,4 +1,4 @@
-.PHONY: setup doctor test lint format curriculum curriculum-check review sandbox-build sandbox-check sandbox-shell
+.PHONY: setup doctor test test-sandbox lint format curriculum curriculum-check review sandbox-build sandbox-check sandbox-shell
 
 SANDBOX_IMAGE ?= veritriage-sandbox:local
 
@@ -40,6 +40,11 @@ sandbox-build:
 # Runs the sandbox self-check: every isolation property must PASS (sandbox/README.md).
 sandbox-check:
 	VERITRIAGE_SANDBOX_IMAGE=$(SANDBOX_IMAGE) ./sandbox/run.sh .
+
+# The end-to-end scanner tests: the real scanners run in the sandbox image, so it must be built
+# first (ADR-006, Decision 5). `make test` deselects them.
+test-sandbox:
+	VERITRIAGE_SANDBOX_IMAGE=$(SANDBOX_IMAGE) uv run pytest -m sandbox
 
 # An interactive shell in the sandbox, with this repository mounted read-only at /workspace.
 sandbox-shell:
