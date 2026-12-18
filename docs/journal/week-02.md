@@ -33,6 +33,27 @@
   change, osv-scanner found no known vulnerabilities in the 40 pinned packages, and the security
   review ended with 0 findings at confidence 8 or above.
 - Opened PR #16, waited for all five CI checks, squash-merged it, and deleted the branch.
+- Probed osv-scanner 2.7.1 in the sandbox against a synthetic repository (2026-12-17) and pinned
+  the argv, the exit codes, and the JSON shape. Exit 1 means findings, not failure; exit 128
+  means no lockfile. A repository's own `osv-scanner.toml` and `.gitignore` can hide findings.
+- Wrote the red contract for the last three tools (`0f7f42c`): `run_osv_scan`,
+  `get_scan_capabilities`, and `read_finding` with its per-session finding cache. The author
+  accepted three design choices: the latest scan replaces the cache, the detail holds only safe
+  extra fields, and the capabilities are static.
+- The author implemented the first two `run_osv_scan` steps with guidance: the argv and tool
+  registration, then the accepted exit codes and the "no lockfile" hint. At the author's request,
+  Claude built the rest and explained each change: the flattening of lockfiles, packages and
+  advisory groups into findings; `get_scan_capabilities` from one catalog that also feeds
+  `list_tools`; and `read_finding` with a cache that stores rebuilt safe fields only.
+- Quality gates on `src/veritriage/mcp/server.py`, iterated to green: crapper (worst CRAP from
+  28.2 to below 10 by splitting the OSV detail and dispatch functions), dryer (one 0.83 duplicate
+  removed), and mutator (0 survivors after targeted tests).
+- Security gates: semgrep, gitleaks on the staged change, and osv-scanner exited 0. The security
+  review ran in two slices with 0 findings at confidence 8 or above. It caught one robustness
+  regression, scan rows built outside the `try`, which is fixed and pinned by a test.
+- Opened PR #18 and squash-merged it as `36df194` after all five CI checks passed. The full suite
+  stands at 219 passing tests. The week 2 deliverable is done: an MCP server with five tools and
+  unit tests.
 
 ## Did not work, and why
 
@@ -44,8 +65,24 @@
   line 34). It is a local-only false positive of the directory scan: the staged pre-commit gate
   passes and nothing is suppressed anywhere.
 
+- On 2026-12-17, the auto-mode safety classifier that approves Claude's commands was unavailable
+  for long stretches. Many test and gate runs were blocked, so the author ran them by hand. One
+  red-first run, for the malformed-record test, could not be executed; its failure mode was
+  confirmed by reading the code instead.
+- Fill-in-the-blank coaching cost several rounds:
+  - A `...` placeholder in an example was pasted literally and emptied the gitleaks branch.
+  - Some edits were never saved.
+  - `!=` was compared against a tuple where `not in` was meant, so every scan would have failed.
+  The existing contract caught each slip. Lessons: check `git diff` when a test does not change,
+  and give complete examples. The author now asks for whole changes with explanations.
+- Claude's own refactors needed avoidable reruns: lines over the length limit, two formatting
+  fixes, a dead variable, and three crapper rounds. Lesson: verify by inspection before running
+  anything.
+- The output cap is a real limit for osv-scanner. It prints 24 to 38 KB of JSON per vulnerable
+  package, so a lockfile with roughly 50 to 80 vulnerable packages is refused as too large.
+
 ## Open question
 
-Two tools answered ADR-004's contract, but the three that remain exercise the parts no one has
-proved yet — osv-scanner's output shape, and the bounded in-memory finding cache behind
-`read_finding`. When those land, does the author accept ADR-004 as written?
+ADR-004's five tools now answer the contract, and the probe showed that a scanned repository's own
+configuration files can hide findings. Does the author accept ADR-004 as written, and does the
+trusted-configuration pull request come before the week 3 memory lab?
