@@ -1,6 +1,6 @@
 # CI for VeriTriage. Five independent jobs, none of which needs a model, a secret or a cloud account:
-# lint, the test suite, the living curriculum (ADR-001), the sandbox self-check, and the security
-# gates of sec-mode.
+# lint, the test suite, the living curriculum (ADR-001), the sandbox self-check with the end-to-end
+# scanner tests, and the security gates of sec-mode.
 name: ci
 
 on:
@@ -68,7 +68,8 @@ jobs:
       - run: uv run python scripts/curriculum.py check
       - run: uv run python scripts/curriculum.py stale --format github
 
-  # Builds the sandbox image and verifies every isolation property from inside it (ASI05).
+  # Builds the sandbox image, verifies every isolation property from inside it (ASI05), and runs the
+  # end-to-end scanner tests, which need that image (ADR-006, Decision 5).
   sandbox:
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -76,9 +77,16 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: ${{ env.UV_VERSION }}
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+      - run: uv sync --locked
       - run: shellcheck -s sh sandbox/run.sh scripts/doctor.sh
       - run: make sandbox-build
       - run: make sandbox-check
+      - run: make test-sandbox
 
   sec-gates:
     runs-on: ubuntu-latest

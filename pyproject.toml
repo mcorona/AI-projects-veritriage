@@ -38,6 +38,12 @@ dev = [
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+# The sandbox tests need the sandbox image, so a plain run deselects them; `make test-sandbox` and
+# the sandbox CI job select them with a later `-m sandbox` (ADR-006, Decision 5).
+addopts = '-m "not sandbox"'
+markers = [
+    "sandbox: runs the real scanners in the sandbox image; run with `make test-sandbox`",
+]
 
 [tool.ruff]
 line-length = 100

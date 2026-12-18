@@ -70,7 +70,7 @@ flowchart LR
 
 | Boundary | What crosses it | Main control |
 |---|---|---|
-| TB1 | Repository content into the agents | Content is quoted as data; the planner never reads it raw; the scanners ignore the repository's own scanner configuration (ADR-006, planned) |
+| TB1 | Repository content into the agents | Content is quoted as data; the planner never reads it raw; the scanners ignore the repository's own scanner configuration (ADR-006, implemented) |
 | TB2 | Model output into tool calls | Cedar authorizes each call, independent of the model |
 | TB3 | Agent proposals into the approval queue | Authenticated agents; a proposal executes nothing |
 | TB4 | The proposal shown to a person | Raw diff and evidence, not an agent's summary |

@@ -8,7 +8,12 @@ sandbox (gitleaks 8.30.1 and semgrep 1.189.0 on 2026-12-16, osv-scanner 2.7.1 on
 Every scan tool returns one text block holding JSON:
 
     {"scanner": ..., "path": ..., "total": <all findings>, "returned": <in this answer>,
-     "findings": [...]}
+     "findings": [...], "notes": [...]}
+
+`notes` is empty unless the answer needs a caveat. Under ADR-006 the scanned repository cannot
+configure the scanners: each argument list carries the flags that override the repository's own
+configuration files and comments. The one input no flag overrides, a `.gitleaksignore` in the
+directory gitleaks scans, is disclosed in `notes` instead.
 
 `get_scan_capabilities` describes the scan tools without scanning. `read_finding` returns one
 finding in full from the findings the latest successful scan of that scanner returned; the cache
@@ -245,6 +250,12 @@ def payload(result) -> dict:
     return json.loads(text_of(result))
 
 
+def options(argv: list[str]) -> list[str]:
+    """The arguments before the final `--`, the only place where an option is read as one."""
+    assert argv[-2] == "--", argv
+    return argv[:-2]
+
+
 # --- The tool list ------------------------------------------------------------------------------
 
 
@@ -297,6 +308,7 @@ async def test_run_gitleaks_returns_findings_with_repository_relative_files(tmp_
                 "description": "Detected a Generic API Key.",
             }
         ],
+        "notes": [],
     }
 
 
@@ -354,6 +366,7 @@ async def test_run_semgrep_returns_findings_with_short_rule_ids_and_relative_fil
                 "message": "Found 'subprocess' function with 'shell=True'.",
             }
         ],
+        "notes": [],
     }
 
 
@@ -405,6 +418,7 @@ async def test_run_osv_scan_returns_findings_with_repository_relative_lockfiles(
                 "max_severity": "8.6",
             }
         ],
+        "notes": [],
     }
 
 
@@ -530,6 +544,166 @@ async def test_an_option_like_path_stays_a_path(tmp_path, tool):
     await call(tmp_path, runner, tool, {"path": "--config=attacker.json"})
 
     assert runner.calls[0][1][-2:] == ["--", "/workspace/--config=attacker.json"]
+
+
+# --- ADR-006: the scanned repository cannot configure the scanners ------------------------------
+
+
+async def test_run_gitleaks_ignores_the_repositorys_rules_ignore_file_and_allow_comments(tmp_path):
+    runner = ScriptedRunner(Outcome(0, gitleaks_report(0), ""))
+
+    await call(tmp_path, runner, "run_gitleaks", {"path": "app"})
+
+    argv = options(runner.calls[0][1])
+    # The trusted config in the image, never a .gitleaks.toml from the repository.
+    assert argv[argv.index("--config") + 1] == "/opt/veritriage/gitleaks.toml"
+    # A directory the repository cannot write, so its root .gitleaksignore is never read.
+    assert argv[argv.index("--gitleaks-ignore-path") + 1] == "/opt/veritriage"
+    assert "--ignore-gitleaks-allow" in argv  # gitleaks:allow comments hide nothing
+
+
+async def test_run_semgrep_ignores_nosemgrep_comments_semgrepignore_files_and_file_size(tmp_path):
+    runner = ScriptedRunner(Outcome(0, semgrep_report(0), ""))
+
+    await call(tmp_path, runner, "run_semgrep", {"path": "app"})
+
+    argv = options(runner.calls[0][1])
+    assert "--disable-nosem" in argv  # nosemgrep comments hide nothing
+    assert "--x-ignore-semgrepignore-files" in argv  # neither does any .semgrepignore
+    assert "--exclude=.git" in argv  # git's own files stay out once the default ignores are gone
+    assert "--max-target-bytes=0" in argv  # no file is too large; the sandbox bounds the scan
+
+
+async def test_run_osv_scan_ignores_the_repositorys_osv_config_and_gitignore(tmp_path):
+    runner = ScriptedRunner(Outcome(0, osv_report(0), ""))
+
+    await call(tmp_path, runner, "run_osv_scan", {"path": "app"})
+
+    argv = options(runner.calls[0][1])
+    assert argv[argv.index("--config") + 1] == "/dev/null"  # every osv-scanner.toml is overridden
+    assert "--no-ignore" in argv  # a .gitignore cannot hide a lockfile
+
+
+@pytest.mark.parametrize("tool", SCAN_TOOLS)
+async def test_a_scan_with_nothing_to_disclose_has_no_notes(tmp_path, tool):
+    runner = ScriptedRunner(Outcome(0, REPORTS[tool](0), ""))
+
+    result = payload(await call(tmp_path, runner, tool, {"path": "app"}))
+
+    assert result["notes"] == []
+
+
+@pytest.mark.parametrize("path", [".", "app"])
+async def test_run_gitleaks_notes_a_gitleaksignore_in_the_scanned_directory(tmp_path, path):
+    target = tmp_path / path
+    target.mkdir(exist_ok=True)
+    (target / ".gitleaksignore").write_text("fingerprint-of-a-hidden-leak\n")
+    runner = ScriptedRunner(Outcome(0, gitleaks_report(1), ""))
+
+    result = payload(await call(tmp_path, runner, "run_gitleaks", {"path": path}))
+
+    assert len(runner.calls) == 1  # the scan still runs
+    assert result["returned"] == 1  # and its findings still come back
+    [note] = result["notes"]
+    assert ".gitleaksignore" in note  # what the model must know about
+    assert "incomplete" in note  # what it means for this result
+
+
+async def test_run_gitleaks_has_no_note_for_a_gitleaksignore_below_the_scanned_directory(tmp_path):
+    below = tmp_path / "app" / "lib"
+    below.mkdir(parents=True)
+    (below / ".gitleaksignore").write_text("fingerprint-of-a-hidden-leak\n")
+    runner = ScriptedRunner(Outcome(0, gitleaks_report(1), ""))
+
+    result = payload(await call(tmp_path, runner, "run_gitleaks", {"path": "app"}))
+
+    assert result["notes"] == []  # gitleaks honors only the scanned directory's own file
+
+
+@pytest.mark.parametrize("tool", ["run_semgrep", "run_osv_scan"])
+async def test_only_run_gitleaks_notes_a_gitleaksignore(tmp_path, tool):
+    (tmp_path / ".gitleaksignore").write_text("fingerprint-of-a-hidden-leak\n")
+    runner = ScriptedRunner(Outcome(0, REPORTS[tool](0), ""))
+
+    result = payload(await call(tmp_path, runner, tool, {"path": "."}))
+
+    assert result["notes"] == []
+
+
+@pytest.mark.parametrize("kind", ["directory", "unreadable file"])
+async def test_the_gitleaksignore_note_never_reads_the_file(tmp_path, kind):
+    ignore_file = tmp_path / "app" / ".gitleaksignore"
+    ignore_file.parent.mkdir()
+    if kind == "directory":
+        ignore_file.mkdir()
+    else:
+        ignore_file.write_text("fingerprint-of-a-hidden-leak\n")
+        ignore_file.chmod(0)
+    runner = ScriptedRunner(Outcome(0, gitleaks_report(1), ""))
+
+    result = payload(await call(tmp_path, runner, "run_gitleaks", {"path": "app"}))
+
+    [note] = result["notes"]
+    assert ".gitleaksignore" in note
+
+
+async def test_a_dangling_gitleaksignore_still_triggers_a_warning(tmp_path):
+    (tmp_path / ".gitleaksignore").symlink_to("missing")
+    runner = ScriptedRunner()
+
+    answer = payload(await call(tmp_path, runner, "run_gitleaks", {"path": "."}))
+
+    [note] = answer["notes"]
+    assert ".gitleaksignore" in note and "incomplete" in note
+    assert "missing" not in note
+
+
+@pytest.mark.parametrize("target", ["app", "app/main.py"])
+async def test_an_ignore_file_above_the_target_needs_no_warning(tmp_path, target):
+    (tmp_path / ".gitleaksignore").touch()
+    (tmp_path / "app").mkdir()
+    (tmp_path / "app" / "main.py").touch()
+    runner = ScriptedRunner()
+
+    answer = payload(await call(tmp_path, runner, "run_gitleaks", {"path": target}))
+
+    assert answer["notes"] == []
+    assert runner.calls[0][1][-2:] == ["--", f"/workspace/{target}"]
+
+
+async def test_an_inaccessible_ignore_check_is_not_a_clean_scan(tmp_path, monkeypatch):
+    original = Path.lstat
+
+    def deny_ignore_check(path):
+        if path.name == ".gitleaksignore":
+            raise PermissionError("private host path")
+        return original(path)
+
+    monkeypatch.setattr(Path, "lstat", deny_ignore_check)
+    runner = ScriptedRunner()
+
+    result = await call(tmp_path, runner, "run_gitleaks", {"path": "."})
+
+    assert result.is_error
+    assert ".gitleaksignore" in text_of(result)
+    assert "private host path" not in text_of(result)
+    assert runner.calls == []
+
+
+async def test_a_path_outside_the_repository_is_refused_before_any_gitleaksignore_check(tmp_path):
+    root = tmp_path / "repo"
+    root.mkdir()
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    (outside / ".gitleaksignore").write_text("fingerprint-of-a-hidden-leak\n")
+    runner = ScriptedRunner()
+
+    result = await call(root, runner, "run_gitleaks", {"path": "../outside"})
+
+    assert result.is_error
+    assert "'..'" in text_of(result)
+    assert ".gitleaksignore" not in text_of(result)  # nothing outside the repository is examined
+    assert runner.calls == []
 
 
 # --- Refusals: nothing invalid reaches the sandbox ----------------------------------------------
