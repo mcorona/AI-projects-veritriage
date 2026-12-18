@@ -421,6 +421,53 @@ async def test_run_osv_scan_returns_one_finding_per_package_and_advisory_group(t
     ]
 
 
+@pytest.mark.parametrize(
+    ("field", "invalid"),
+    [
+        ("groups", {}),
+        ("groups", []),
+        ("groups", [{"ids": ["GHSA-test-0000"], "aliases": [{"details": "SENTINEL"}]}]),
+        ("groups", [{"ids": ["GHSA-test-0000"], "max_severity": {"details": "SENTINEL"}}]),
+        ("package", {"name": {"details": "SENTINEL"}, "version": "1", "ecosystem": "PyPI"}),
+    ],
+)
+async def test_osv_rejects_malformed_packages_past_the_limit(tmp_path, field, invalid):
+    report = json.loads(osv_report(2))
+    report["results"][0]["packages"][1][field] = invalid
+    runner = ScriptedRunner(Outcome(1, json.dumps(report), ""))
+
+    result = await call(tmp_path, runner, "run_osv_scan", {"path": "app", "limit": 1})
+
+    assert result.is_error
+    assert "could not parse" in text_of(result)
+    assert "SENTINEL" not in text_of(result)
+
+
+async def test_run_osv_scan_keeps_unscored_groups_without_aliases(tmp_path):
+    report = json.loads(osv_report(1))
+    report["results"][0]["packages"][0]["groups"] = [{"ids": ["GHSA-test-0000"]}]
+    runner = ScriptedRunner(Outcome(1, json.dumps(report), ""))
+
+    result = payload(await call(tmp_path, runner, "run_osv_scan", {"path": "app"}))
+
+    assert result["returned"] == 1
+    finding = result["findings"][0]
+    assert finding["advisories"] == ["GHSA-test-0000"]
+    assert finding["aliases"] == []
+    assert finding["max_severity"] is None
+
+
+async def test_run_osv_scan_rejects_an_empty_lockfile_path(tmp_path):
+    report = json.loads(osv_report(1))
+    report["results"][0]["source"]["path"] = ""
+    runner = ScriptedRunner(Outcome(1, json.dumps(report), ""))
+
+    result = await call(tmp_path, runner, "run_osv_scan", {"path": "app"})
+
+    assert result.is_error
+    assert "could not parse" in text_of(result)
+
+
 async def test_run_osv_scan_with_no_known_vulnerabilities_says_so(tmp_path):
     runner = ScriptedRunner(Outcome(0, osv_report(0), ""))
 
@@ -537,6 +584,18 @@ async def test_a_scanner_failure_names_the_scanner_and_its_reason(tmp_path, tool
     assert "Invalid scanning root" in text_of(result)
 
 
+@pytest.mark.parametrize("tool", ("run_gitleaks", "run_semgrep"))
+async def test_exit_1_is_a_failure_for_scanners_that_do_not_use_it_for_findings(tmp_path, tool):
+    # Only osv-scanner exits 1 on findings; the others are told to exit 0 (gitleaks --exit-code 0,
+    # semgrep without --error), so a 1 from them is a real failure, never a clean report.
+    runner = ScriptedRunner(Outcome(1, REPORTS[tool](0), "fatal: something broke"))
+
+    result = await call(tmp_path, runner, tool, {"path": "app"})
+
+    assert result.is_error
+    assert f"{SCANNER[tool]} failed" in text_of(result)
+
+
 @pytest.mark.parametrize("tool", SCAN_TOOLS)
 async def test_a_flood_of_stderr_cannot_flood_the_context(tmp_path, tool):
     runner = ScriptedRunner(Outcome(2, "", "E" * 100_000))
@@ -603,6 +662,19 @@ async def test_an_internal_crash_does_not_leak_internal_detail(tmp_path):
     else:
         assert result.is_error
         assert "/Users/someone" not in text_of(result)
+
+
+@pytest.mark.parametrize("tool", ("run_gitleaks", "run_semgrep"))
+async def test_a_malformed_scanner_record_is_an_error_answer_not_a_crash(tmp_path, tool):
+    report = json.loads(REPORTS[tool](1))
+    records = report if tool == "run_gitleaks" else report["results"]
+    del records[0]["RuleID" if tool == "run_gitleaks" else "check_id"]
+    runner = ScriptedRunner(Outcome(0, json.dumps(report), ""))
+
+    result = await call(tmp_path, runner, tool, {"path": "app"})
+
+    assert result.is_error  # an answer the model can act on, not an SDK-level failure
+    assert "failed unexpectedly" in text_of(result)
 
 
 # --- get_scan_capabilities: a static description, so the model can route ------------------------
@@ -740,6 +812,42 @@ async def test_read_finding_returns_an_osv_finding_with_its_whole_advisory_group
             ],
         },
     }
+
+
+async def test_read_finding_ignores_a_non_string_osv_summary(tmp_path):
+    report = json.loads(osv_report(1))
+    report["results"][0]["packages"][0]["vulnerabilities"][0]["summary"] = {"details": "SENTINEL"}
+    runner = ScriptedRunner(Outcome(1, json.dumps(report), ""))
+
+    _, result = await calls(
+        tmp_path, runner, ("run_osv_scan", {"path": "app"}), read("osv", "osv-1")
+    )
+
+    assert payload(result)["finding"]["summary"] == ""
+    assert "SENTINEL" not in text_of(result)
+
+
+async def test_read_finding_skips_non_string_and_repeated_osv_references(tmp_path):
+    report = json.loads(osv_report(1))
+    advisory = report["results"][0]["packages"][0]["vulnerabilities"][0]
+    advisory["references"] = [
+        {"type": "WEB", "url": "https://osv.dev/first"},
+        {"type": "WEB", "url": "https://osv.dev/first"},  # a repeat, kept once
+        "not a reference entry",
+        {"type": "WEB", "url": {"details": "SENTINEL"}},  # not a string, dropped
+        {"type": "WEB", "url": "https://osv.dev/second"},
+    ]
+    runner = ScriptedRunner(Outcome(1, json.dumps(report), ""))
+
+    _, result = await calls(
+        tmp_path, runner, ("run_osv_scan", {"path": "app"}), read("osv", "osv-1")
+    )
+
+    assert payload(result)["finding"]["references"] == [
+        "https://osv.dev/first",
+        "https://osv.dev/second",
+    ]
+    assert "SENTINEL" not in text_of(result)
 
 
 async def test_read_finding_gives_an_empty_summary_when_no_advisory_has_one(tmp_path):
