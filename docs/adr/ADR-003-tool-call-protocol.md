@@ -1,7 +1,8 @@
 # ADR-003: How the model's tool calls reach the agent loop
 
-- **Status:** Proposed. The decision below is recommended by Claude for the author to verify. The
-  author confirms, changes or rejects it before the Phase 0 loop is merged.
+- **Status:** Accepted by the author on 2026-12-18, without changes. It was proposed on 2026-12-15
+  to be confirmed before the Phase 0 loop merged; the acceptance was recorded later than that, and
+  the merged loop already follows the decision below.
 - **Date:** 2026-12-15
 
 ## Context
