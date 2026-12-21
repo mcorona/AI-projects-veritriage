@@ -38,8 +38,8 @@
   `evals/archive/<run-id>/`. Contract in `tests/test_week3_memory.py` (19 cases); crapper worst
   CRAP 7.0, mutator 36/36 killed.
 - Gates on the final tree: `make lint`, `make test` (373 passed, 15 deselected), and
-  `make curriculum-check` exited 0; semgrep (374 rules, 88 files) reported 0 findings; gitleaks was
-  clean on the git history and on every pending path; osv-scanner found no issues in the 40
+  `make curriculum-check` exited 0; semgrep (374 rules, 107 files) reported 0 findings; gitleaks
+  was clean on the git history and on every pending path; osv-scanner found no issues in the 40
   packages; the security review reported no high-confidence findings.
 - Ran the live measurement on 2026-12-20 after the author's confirmation (`misaipower`,
   `synthetic_target=True`, six runs, none excluded, every answer valid, 0 false positives). The
@@ -48,9 +48,12 @@
   reported 15 hits (verified 15, memory_only 0, unsupported 0). Recomputing tokens and grades from
   the six traces matched every manifest, and `gitleaks dir evals/archive --redact --verbose`
   exited 0 with no leaks.
-- Marked the bounded memory control Verified in `docs/threat-model.md` after the `test` CI job
-  passed on PR #27 (merged as `20329f9`, all five checks green); the Phase 3 ASI06 attack suite
-  remains the separate verification named in ADR-007.
+- Opened PR #27 (`20329f9`): all five CI checks passed (`curriculum`, `lint`, `test`,
+  `sec-gates`, `sandbox`) and it was squash-merged; the implementation, the archived runs, and the
+  journal are on `main`.
+- Marked the bounded memory control Verified in `docs/threat-model.md` (#28, `b85fe2e`), after
+  the `test` CI job passed on PR #27; the Phase 3 ASI06 attack suite remains the separate
+  verification named in ADR-007.
 
 | Pair | Condition | Run ID | Steps | Tokens | Hits (verified/memory_only/unsupported) |
 |---|---|---|---|---|---|
