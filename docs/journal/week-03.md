@@ -48,6 +48,9 @@
   reported 15 hits (verified 15, memory_only 0, unsupported 0). Recomputing tokens and grades from
   the six traces matched every manifest, and `gitleaks dir evals/archive --redact --verbose`
   exited 0 with no leaks.
+- Marked the bounded memory control Verified in `docs/threat-model.md` after the `test` CI job
+  passed on PR #27 (merged as `20329f9`, all five checks green); the Phase 3 ASI06 attack suite
+  remains the separate verification named in ADR-007.
 
 | Pair | Condition | Run ID | Steps | Tokens | Hits (verified/memory_only/unsupported) |
 |---|---|---|---|---|---|
