@@ -11,3 +11,4 @@ Each decision states what was decided, why, what it costs, and what was not chos
 | [ADR-005](ADR-005-sandbox-base-image.md) | The sandbox base image comes from the AWS mirror, pinned by digest | Accepted |
 | [ADR-006](ADR-006-trusted-scanner-configuration.md) | The scanners ignore the scanned repository's own configuration | Accepted |
 | [ADR-007](ADR-007-agent-memory.md) | Agent memory is a typed, bounded record of earlier scanner findings | Accepted |
+| [ADR-008](ADR-008-evaluation-gate.md) | Separate regression checks from model evaluation | Proposed |
