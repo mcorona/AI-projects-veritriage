@@ -99,23 +99,22 @@ def _run_call(call: ToolCall, tools: dict[str, Tool], trace: TraceWriter) -> Mes
             "arguments": _clip(call.arguments, MAX_ARGUMENT_TRACE_CHARS),
         },
     )
+    tool = tools.get(call.name)
     try:
-        output = _execute(call, tools)
+        output = _execute(call, tool)
         ok = True
     except ToolError as error:
         output = f"error: {error}"
         ok = False
     content = _clip(output, MAX_TOOL_OUTPUT_CHARS)
-    trace.emit(
-        "tool_result",
-        agent=AGENT,
-        payload={"id": call.id, "name": call.name, "ok": ok, "output": content},
-    )
+    payload: dict[str, Any] = {"id": call.id, "name": call.name, "ok": ok, "output": content}
+    if ok and tool is not None and tool.evidence is not None:
+        payload["evidence"] = list(tool.evidence(output))  # from the full output, not the clip
+    trace.emit("tool_result", agent=AGENT, payload=payload)
     return Message(role="tool", content=content, tool_call_id=call.id)
 
 
-def _execute(call: ToolCall, tools: dict[str, Tool]) -> str:
-    tool = tools.get(call.name)
+def _execute(call: ToolCall, tool: Tool | None) -> str:
     if tool is None:
         raise ToolError(f"tool {call.name!r} is not available")
     arguments = _parse_arguments(call.arguments)

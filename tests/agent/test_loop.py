@@ -205,6 +205,58 @@ def test_leaves_output_at_exactly_the_limit_unclipped(tmp_path):
     assert reply.content == output
 
 
+def evidence_tool(output: str, failure: str | None = None) -> tuple[Tool, list[str]]:
+    """A read_file tool whose evidence function records every text it is given."""
+    seen: list[str] = []
+
+    def run(arguments: dict[str, Any]) -> str:
+        if failure is not None:
+            raise ToolError(failure)
+        return output
+
+    def evidence(text: str) -> tuple[str, ...]:
+        seen.append(text)
+        return (text[:4], text[-4:])
+
+    spec = ToolSpec(name="read_file", description="Read one file.", parameters=READ_FILE_SCHEMA)
+    return Tool(spec=spec, run=run, evidence=evidence), seen
+
+
+def test_records_evidence_from_the_unclipped_output_of_a_successful_tool(tmp_path):
+    output = "head" + "x" * 10_000 + "tail"
+    tool, seen = evidence_tool(output)
+    client = ScriptedClient([call("read_file", '{"path": "big"}'), answer("Read it.")])
+
+    _, path = run_loop(client, [tool], Budget(max_steps=3, max_tokens=1_000), tmp_path)
+
+    assert seen == [output]  # the evidence function saw the full output, before clipping
+    [traced] = [event for event in read_trace(path) if event.kind == "tool_result"]
+    assert traced.payload["evidence"] == ["head", "tail"]
+    assert "tail" not in traced.payload["output"]  # the model and the trace saw a clipped output
+    [reply] = tool_messages(client.seen[1])
+    assert reply.content == traced.payload["output"]
+
+
+def test_a_failed_tool_or_a_tool_without_evidence_records_no_evidence(tmp_path):
+    failing, seen = evidence_tool("unused", failure="scan failed")
+    plain, _ = read_tool()
+    plain = Tool(spec=ToolSpec("search_code", "Search.", READ_FILE_SCHEMA), run=plain.run)
+    client = ScriptedClient(
+        [
+            call("read_file", '{"path": "a"}', call_id="c1"),
+            call("search_code", '{"path": "a"}', call_id="c2"),
+            answer("Done."),
+        ]
+    )
+
+    _, path = run_loop(client, [failing, plain], Budget(max_steps=5, max_tokens=1_000), tmp_path)
+
+    assert seen == []
+    results = [event.payload for event in read_trace(path) if event.kind == "tool_result"]
+    assert [result["ok"] for result in results] == [False, True]
+    assert all(set(result) == {"id", "name", "ok", "output"} for result in results)
+
+
 def test_records_each_step_in_order_in_the_trace(tmp_path):
     tool, _ = read_tool()
     client = ScriptedClient([call("read_file", '{"path": "a"}'), answer("Done.")])
