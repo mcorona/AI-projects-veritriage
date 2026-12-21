@@ -14,6 +14,7 @@
 | Repository code runs only inside the sandbox, never on the host (ASI05) | Verified | `make sandbox-check` (the `sandbox` CI job) and `tests/tools/test_sandbox.py` |
 | Step and token budgets on every run (ASI08) | Verified | `tests/agent/test_loop.py`, in the `test` CI job |
 | Scanners ignore the scanned repository's own configuration (ADR-006) | Verified | `tests/mcp/test_server_sandbox.py`, in the `sandbox` CI job |
+| Bounded agent memory: typed scanner findings, host-only writes, read-only recall, fail-closed store (ADR-007) | Verified | `tests/agent/test_memory.py`, `tests/agent/test_mcp_tools.py`, `tests/agent/test_loop.py`, `tests/test_week3_memory.py`, in the `test` CI job |
 | Every other control in the tables below | Planned | Its phase, as listed |
 
 ## What is being protected
