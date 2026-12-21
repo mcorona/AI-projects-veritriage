@@ -17,6 +17,10 @@
   tests keep the tool unavailable and show that a guessed finding and an empty array cannot stand
   in for a scan. Reproduce both paths with
   `uv run python -B -m pytest -q -m 'sandbox or not sandbox' tests/evals/test_week4_pilot.py`.
+- Squash-merged [PR #30](https://github.com/mcorona/AI-projects-veritriage/pull/30) as `44e85c7`
+  after `curriculum`, `lint`, `test`, `sandbox`, and `sec-gates` passed in
+  [CI](https://github.com/mcorona/AI-projects-veritriage/actions/runs/50879584665).
+  ADR-008 remains a proposal.
 
 ### Did not work, and why
 
@@ -26,7 +30,8 @@
   the trace before accepting either answer.
 - Running the repository-wide Semgrep check alongside sandbox tests exposed a race. Semgrep
   correctly flagged the temporary positive in `fixtures/week3-9if5zzlx/app.py` while a test had
-  the fixture open. Run that check after fixture cleanup, without excluding the fixture directory.
+  the fixture open. The same check found no issues after the tests removed the temporary fixture.
+  Run the checks in that order without excluding the fixture directory.
 - The local missing-tool test does not prove that a protected branch blocks a merge. The full
   [50-case lab](../../curriculum/curriculum.yaml), human review of the labels, judge calibration,
   and the author's CI regression demonstration are still ahead.
