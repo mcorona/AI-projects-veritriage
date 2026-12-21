@@ -20,7 +20,12 @@ class ToolError(Exception):
 
 @dataclass(frozen=True)
 class Tool:
-    """A tool the loop can run: its spec for the model, and the function that does the work."""
+    """A tool the loop can run: its spec for the model, and the function that does the work.
+
+    `evidence`, when set, maps a successful output to the finding keys it shows (ADR-007). The loop
+    records them in the trace from the full output, before it clips what the model reads.
+    """
 
     spec: ToolSpec
     run: Callable[[dict[str, Any]], str]
+    evidence: Callable[[str], tuple[str, ...]] | None = None

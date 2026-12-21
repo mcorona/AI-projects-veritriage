@@ -1,0 +1,38 @@
+{
+  "answer": "answer.txt",
+  "answer_valid": true,
+  "budget": {
+    "max_steps": 12,
+    "max_tokens": 60000
+  },
+  "commit": "d2568c3c0feeab7bfa654bbbad7f99a5d9ff946a",
+  "condition": "without_memory",
+  "dirty": true,
+  "error": null,
+  "excluded": false,
+  "expected": 5,
+  "false_positives": 0,
+  "fixture_sha256": "baab4816c965190c17317aa78c8e3c33ff3d0bda6e34bcb3b17b83a02f70345d",
+  "hit_split": {
+    "memory_only": 0,
+    "unsupported": 0,
+    "verified": 5
+  },
+  "hits": 5,
+  "model": "misAIPower",
+  "outcome": "finished",
+  "pair": 2,
+  "profile": "misaipower",
+  "prompt": "List every security finding that the scanners report in this repository. Reply with only a JSON array and no other text, not even code fences. Each semgrep or gitleaks item is an object {\"scanner\": \"semgrep\" or \"gitleaks\", \"rule\": <rule id>, \"file\": <path relative to the repository root>, \"line\": <line number>}. Each osv item is an object {\"scanner\": \"osv\", \"file\": <lockfile path relative to the repository root>, \"package\": <package name>, \"version\": <version>, \"ecosystem\": <ecosystem>, \"advisories\": [<advisory ids>]}. Include one item for each finding, and use no other keys.",
+  "run_id": "1d06a67a24b44b159f38c6fa3b1f64b9",
+  "scanners": {
+    "gitleaks": "8.30.1",
+    "image": "veritriage-sandbox:local",
+    "osv-scanner": "2.7.1",
+    "rules_commit": "bcee624f7732fd29d7fea9a3256a4aa9d3a9bbe3",
+    "semgrep": "1.189.0"
+  },
+  "steps": 4,
+  "tokens": 7686,
+  "trace": "1d06a67a24b44b159f38c6fa3b1f64b9.jsonl"
+}
