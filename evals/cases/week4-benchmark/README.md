@@ -54,13 +54,28 @@ Under the [evaluation rules](../../README.md), a wrong label is fixed in a new v
 with the change recorded. Candidate profiles and the measured run are frozen separately before
 any evaluated model sees a case.
 
+## CI gate
+
+`make evals` runs `scripts/week4_eval.py`, the `evals` job of `.github/workflows/ci.yml`. For each
+of the 50 cases it generates the frozen tree in its own temporary root, runs the agent loop with a
+scripted client that calls every offered scan tool on `"."`, and grades the `scripted` profile with
+`evals/graders/benchmark.py`. The client reports only what the scan envelopes returned and never
+reads a label; labels, the manifest, and grading records stay outside the scanned root. The check
+exits 0 only on `PASS`; `FAIL` and `INVALID` exit 1. It catches a broken scanner, a missing required
+tool, a changed fixture, or a broken trace-to-evidence link before merge; it does not measure a
+model.
+
 ## Verification
 
 ```bash
 uv run pytest tests/test_week4_fixture.py tests/evals/test_week4_benchmark.py -m "not sandbox"
+uv run pytest tests/evals/test_week4_eval.py
 uv run pytest tests/evals/test_week4_benchmark.py -m sandbox
+make sandbox-build && make evals
 ```
 
-The unit tests check the manifest, the label shapes, the digests, and the generator's refusals.
-The sandbox tests rerun each case's required scans and confirm that the pinned scanners return
-exactly the frozen identities, and that clean controls stay empty under all three scanners.
+The unit tests check the manifest, the label shapes, the digests, the generator's refusals, and the
+evaluation gate's pass, fail, invalid, and answer-key isolation behavior. The sandbox tests rerun
+each case's required scans and confirm that the pinned scanners return exactly the frozen
+identities, and that clean controls stay empty under all three scanners. `make evals` runs the same
+50 cases through the agent loop, MCP server, sandbox, and grader.
