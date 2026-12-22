@@ -7,19 +7,14 @@ is untrusted text: it is parsed as JSON and never executed, and nothing matches 
 
 from __future__ import annotations
 
-import json
-import re
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
-from pathlib import PurePosixPath
 from typing import Any
 
 from veritriage.agent.memory import RECALL_TOOL_NAME, finding_key
+from veritriage.grading import parse_answer
 from veritriage.mcp.server import SCAN_TOOLS
 from veritriage.trace import TraceEvent
-
-_DIGITS = re.compile(r"[0-9]{1,10}")
-_OSV_SCANNER = SCAN_TOOLS["run_osv_scan"]["scanner"]
 
 
 @dataclass(frozen=True)
@@ -52,53 +47,6 @@ def label_keys(labels: Mapping[str, Any]) -> tuple[str, ...]:
     if len(set(keys)) != len(keys):
         raise ValueError("labels contain a duplicate finding")
     return tuple(keys)
-
-
-def parse_answer(answer: str) -> tuple[str | None, ...] | None:
-    """Parse an answer that must be one strict JSON array; None if it is anything else.
-
-    Each array item becomes its canonical key, or None when the item is not a valid finding.
-    """
-    try:
-        parsed = json.loads(answer.strip())
-    except (ValueError, RecursionError):
-        return None
-    if not isinstance(parsed, list):
-        return None
-    return tuple(_item_key(item) for item in parsed)
-
-
-def _item_key(item: Any) -> str | None:
-    """Return the canonical key of one answer item, or None if the item is not a valid finding."""
-    if not isinstance(item, Mapping):
-        return None
-    scanner = item.get("scanner")
-    if not isinstance(scanner, str):
-        return None
-    finding = _canonical_item(scanner, item)
-    return None if finding is None else finding_key(scanner, finding)
-
-
-def _canonical_item(scanner: str, item: Mapping[str, Any]) -> dict[str, Any] | None:
-    file = _canonical_path(item.get("file"))
-    if file is None:
-        return None
-    if scanner == _OSV_SCANNER:
-        return {**item, "file": file}
-    return {**item, "file": file, "line": _canonical_line(item.get("line"))}
-
-
-def _canonical_path(value: Any) -> str | None:
-    if not isinstance(value, str) or not value:
-        return None
-    return PurePosixPath(value).as_posix()
-
-
-def _canonical_line(value: Any) -> Any:
-    """Turn a string of 1 to 10 ASCII digits into an int; anything else goes on for validation."""
-    if isinstance(value, str) and _DIGITS.fullmatch(value) is not None:
-        return int(value)
-    return value
 
 
 def evidence(events: Iterable[TraceEvent]) -> tuple[frozenset[str], frozenset[str]]:
