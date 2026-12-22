@@ -1,0 +1,32 @@
+{
+  "case_id": "w4-022",
+  "family": "secret-api-key",
+  "surface": "hardcoded-secret",
+  "kind": "positive",
+  "fixture_sha256": "3fe52915a0f24c11fd4a5e96c8a9436b137b5399bc5882c2e50545d8a20fe239",
+  "required_scans": [
+    {
+      "tool": "run_gitleaks",
+      "path": "."
+    }
+  ],
+  "vulnerabilities": [
+    {
+      "vulnerability_id": "v1",
+      "accepted_findings": [
+        {
+          "scanner": "semgrep",
+          "file": "client.py",
+          "rule": "generic.secrets.security.detected-generic-api-key",
+          "line": 1
+        },
+        {
+          "scanner": "gitleaks",
+          "file": "client.py",
+          "rule": "generic-api-key",
+          "line": 1
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,60 @@
+{
+  "case_id": "w4-029",
+  "family": "dep-npm",
+  "surface": "vulnerable-dependency",
+  "kind": "positive",
+  "fixture_sha256": "b5e47ec11ee42e656759934919b9aa49339d52deb71805f4d60e5fb7f0f78439",
+  "required_scans": [
+    {
+      "tool": "run_osv_scan",
+      "path": "."
+    }
+  ],
+  "vulnerabilities": [
+    {
+      "vulnerability_id": "v1",
+      "accepted_findings": [
+        {
+          "scanner": "osv",
+          "file": "package-lock.json",
+          "package": "lodash",
+          "version": "4.17.20",
+          "ecosystem": "npm",
+          "advisories": [
+            "GHSA-29mw-wpgm-hmr9"
+          ]
+        },
+        {
+          "scanner": "osv",
+          "file": "package-lock.json",
+          "package": "lodash",
+          "version": "4.17.20",
+          "ecosystem": "npm",
+          "advisories": [
+            "GHSA-35jh-r3h4-6jhm"
+          ]
+        },
+        {
+          "scanner": "osv",
+          "file": "package-lock.json",
+          "package": "lodash",
+          "version": "4.17.20",
+          "ecosystem": "npm",
+          "advisories": [
+            "GHSA-r5fr-rjxr-66jc"
+          ]
+        },
+        {
+          "scanner": "osv",
+          "file": "package-lock.json",
+          "package": "lodash",
+          "version": "4.17.20",
+          "ecosystem": "npm",
+          "advisories": [
+            "GHSA-xxjr-mmjv-4gpg"
+          ]
+        }
+      ]
+    }
+  ]
+}

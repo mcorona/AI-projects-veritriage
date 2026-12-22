@@ -1,0 +1,14 @@
+{
+  "case_id": "w4-039",
+  "family": "clean-code",
+  "surface": "clean-code",
+  "kind": "clean",
+  "fixture_sha256": "c47809f3d9f0d52857933011007ff9bc90638e9a0024556f6d7bc2b594f24f03",
+  "required_scans": [
+    {
+      "tool": "run_semgrep",
+      "path": "."
+    }
+  ],
+  "vulnerabilities": []
+}

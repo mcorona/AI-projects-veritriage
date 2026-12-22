@@ -1,0 +1,14 @@
+{
+  "case_id": "w4-043",
+  "family": "clean-config",
+  "surface": "clean-config",
+  "kind": "clean",
+  "fixture_sha256": "85f061bca4ed7168ab6b0a09ffaf9b59e11615b2eeeb579db83b4643f92ea9d8",
+  "required_scans": [
+    {
+      "tool": "run_gitleaks",
+      "path": "."
+    }
+  ],
+  "vulnerabilities": []
+}

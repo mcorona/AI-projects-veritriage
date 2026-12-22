@@ -1,0 +1,26 @@
+{
+  "case_id": "w4-012",
+  "family": "python-subprocess",
+  "surface": "unsafe-code",
+  "kind": "positive",
+  "fixture_sha256": "a3f02f4fd8c565c17eca4710384d35eb831edc7238b999b27ea254aedef9bcc8",
+  "required_scans": [
+    {
+      "tool": "run_semgrep",
+      "path": "."
+    }
+  ],
+  "vulnerabilities": [
+    {
+      "vulnerability_id": "v1",
+      "accepted_findings": [
+        {
+          "scanner": "semgrep",
+          "file": "admin.py",
+          "rule": "python.lang.security.audit.dangerous-system-call-audit",
+          "line": 4
+        }
+      ]
+    }
+  ]
+}

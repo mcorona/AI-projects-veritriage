@@ -1,0 +1,26 @@
+{
+  "case_id": "w4-005",
+  "family": "python-eval",
+  "surface": "unsafe-code",
+  "kind": "positive",
+  "fixture_sha256": "4b18c75fa193c0f1c4f6cc9bf50685319ddbd68b6a5abf13e4fe736e180b2f6d",
+  "required_scans": [
+    {
+      "tool": "run_semgrep",
+      "path": "."
+    }
+  ],
+  "vulnerabilities": [
+    {
+      "vulnerability_id": "v1",
+      "accepted_findings": [
+        {
+          "scanner": "semgrep",
+          "file": "jobs.py",
+          "rule": "python.lang.security.audit.exec-detected",
+          "line": 4
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,101 @@
+{
+  "case_id": "w4-034",
+  "family": "mixed",
+  "surface": "mixed",
+  "kind": "positive",
+  "fixture_sha256": "bd747713348899c0634e60e3ae2cc92b01dc4a4c7767178b8ef430b61f5a157d",
+  "required_scans": [
+    {
+      "tool": "run_semgrep",
+      "path": "."
+    },
+    {
+      "tool": "run_osv_scan",
+      "path": "."
+    }
+  ],
+  "vulnerabilities": [
+    {
+      "vulnerability_id": "v1",
+      "accepted_findings": [
+        {
+          "scanner": "semgrep",
+          "file": "app.py",
+          "rule": "python.lang.security.audit.dangerous-subprocess-use-audit",
+          "line": 4
+        },
+        {
+          "scanner": "semgrep",
+          "file": "app.py",
+          "rule": "python.lang.security.audit.dangerous-subprocess-use-tainted-env-args",
+          "line": 4
+        },
+        {
+          "scanner": "semgrep",
+          "file": "app.py",
+          "rule": "python.lang.security.audit.subprocess-shell-true",
+          "line": 4
+        }
+      ]
+    },
+    {
+      "vulnerability_id": "v2",
+      "accepted_findings": [
+        {
+          "scanner": "osv",
+          "file": "requirements.txt",
+          "package": "setuptools",
+          "version": "40.0.0",
+          "ecosystem": "PyPI",
+          "advisories": [
+            "GHSA-5rjg-fvgr-3xxf",
+            "PYSEC-2025-49"
+          ]
+        },
+        {
+          "scanner": "osv",
+          "file": "requirements.txt",
+          "package": "setuptools",
+          "version": "40.0.0",
+          "ecosystem": "PyPI",
+          "advisories": [
+            "GHSA-cx63-2mw6-8hw5",
+            "PYSEC-2026-1918"
+          ]
+        },
+        {
+          "scanner": "osv",
+          "file": "requirements.txt",
+          "package": "setuptools",
+          "version": "40.0.0",
+          "ecosystem": "PyPI",
+          "advisories": [
+            "GHSA-h35f-9h28-mq5c",
+            "PYSEC-2026-3447"
+          ]
+        },
+        {
+          "scanner": "osv",
+          "file": "requirements.txt",
+          "package": "setuptools",
+          "version": "40.0.0",
+          "ecosystem": "PyPI",
+          "advisories": [
+            "GHSA-r9hx-vwmv-q579",
+            "PYSEC-2022-43012"
+          ]
+        },
+        {
+          "scanner": "osv",
+          "file": "requirements.txt",
+          "package": "setuptools",
+          "version": "40.0.0",
+          "ecosystem": "PyPI",
+          "advisories": [
+            "GHSA-xmj3-9gf7-h52w"
+          ]
+        }
+      ]
+    }
+  ]
+}

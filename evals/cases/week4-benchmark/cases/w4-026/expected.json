@@ -1,0 +1,64 @@
+{
+  "case_id": "w4-026",
+  "family": "dep-pypi",
+  "surface": "vulnerable-dependency",
+  "kind": "positive",
+  "fixture_sha256": "db7e23104d7a0071795223f9509422f3c120ea1f4df674ba83c8531d402d595d",
+  "required_scans": [
+    {
+      "tool": "run_osv_scan",
+      "path": "."
+    }
+  ],
+  "vulnerabilities": [
+    {
+      "vulnerability_id": "v1",
+      "accepted_findings": [
+        {
+          "scanner": "osv",
+          "file": "requirements.txt",
+          "package": "flask",
+          "version": "0.12",
+          "ecosystem": "PyPI",
+          "advisories": [
+            "GHSA-562c-5r94-xh97",
+            "PYSEC-2018-66"
+          ]
+        },
+        {
+          "scanner": "osv",
+          "file": "requirements.txt",
+          "package": "flask",
+          "version": "0.12",
+          "ecosystem": "PyPI",
+          "advisories": [
+            "GHSA-5wv5-4vpf-pj6m",
+            "PYSEC-2019-179"
+          ]
+        },
+        {
+          "scanner": "osv",
+          "file": "requirements.txt",
+          "package": "flask",
+          "version": "0.12",
+          "ecosystem": "PyPI",
+          "advisories": [
+            "GHSA-68rp-wp8r-4726",
+            "PYSEC-2026-2151"
+          ]
+        },
+        {
+          "scanner": "osv",
+          "file": "requirements.txt",
+          "package": "flask",
+          "version": "0.12",
+          "ecosystem": "PyPI",
+          "advisories": [
+            "GHSA-m2qf-hxjv-5gpq",
+            "PYSEC-2023-62"
+          ]
+        }
+      ]
+    }
+  ]
+}

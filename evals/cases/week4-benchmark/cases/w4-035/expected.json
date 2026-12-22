@@ -1,0 +1,61 @@
+{
+  "case_id": "w4-035",
+  "family": "mixed",
+  "surface": "mixed",
+  "kind": "positive",
+  "fixture_sha256": "914134e43eb6785a7d5238519271dc986556bbf8037ddadc93832eb6fb24a3cc",
+  "required_scans": [
+    {
+      "tool": "run_gitleaks",
+      "path": "."
+    },
+    {
+      "tool": "run_osv_scan",
+      "path": "."
+    }
+  ],
+  "vulnerabilities": [
+    {
+      "vulnerability_id": "v1",
+      "accepted_findings": [
+        {
+          "scanner": "semgrep",
+          "file": "config.py",
+          "rule": "generic.secrets.security.detected-generic-api-key",
+          "line": 1
+        },
+        {
+          "scanner": "gitleaks",
+          "file": "config.py",
+          "rule": "generic-api-key",
+          "line": 1
+        }
+      ]
+    },
+    {
+      "vulnerability_id": "v2",
+      "accepted_findings": [
+        {
+          "scanner": "osv",
+          "file": "package-lock.json",
+          "package": "serialize-javascript",
+          "version": "3.1.0",
+          "ecosystem": "npm",
+          "advisories": [
+            "GHSA-5c6j-r48x-rmvq"
+          ]
+        },
+        {
+          "scanner": "osv",
+          "file": "package-lock.json",
+          "package": "serialize-javascript",
+          "version": "3.1.0",
+          "ecosystem": "npm",
+          "advisories": [
+            "GHSA-m5mm-p8h7-m29v"
+          ]
+        }
+      ]
+    }
+  ]
+}

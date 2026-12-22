@@ -20,6 +20,10 @@ wheels/
 traces/
 evals/scratch/
 
+# Generated synthetic fixture roots (ADR-007, ADR-008)
+fixtures/week3-*/
+fixtures/week4-*/
+
 # Local agent memory (ADR-007)
 .veritriage/
 

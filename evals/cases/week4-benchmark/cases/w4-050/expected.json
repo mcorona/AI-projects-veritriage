@@ -1,0 +1,14 @@
+{
+  "case_id": "w4-050",
+  "family": "clean-dep",
+  "surface": "clean-dep",
+  "kind": "clean",
+  "fixture_sha256": "8a7ce7e80eb57919102e87120b71dfb203cc2b812d4b6480e316477a7f4797d8",
+  "required_scans": [
+    {
+      "tool": "run_osv_scan",
+      "path": "."
+    }
+  ],
+  "vulnerabilities": []
+}
