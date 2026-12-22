@@ -53,6 +53,9 @@ UNEXPECTED_CASE = "unexpected case"
 ZERO_DENOMINATOR = "zero denominator"
 
 _ENVELOPE_KEYS = frozenset({"scanner", "path", "total", "returned", "findings", "notes"})
+_OSV_SCANNER = SCAN_TOOLS["run_osv_scan"]["scanner"]
+_LINE_FIELDS = frozenset({"scanner", "file", "rule", "line"})
+_OSV_FIELDS = frozenset({"scanner", "file", "package", "version", "ecosystem", "advisories"})
 _CASE_REASON_ORDER = (
     UNFINISHED_RUN,
     INVALID_ANSWER,
@@ -149,6 +152,7 @@ class _Manifest:
 
 @dataclass
 class _ScanIndex:
+    tools: frozenset[str]
     evidence: set[str]
     complete: set[tuple[str, str]]
     failed: set[tuple[str, str]]
@@ -159,6 +163,18 @@ class _ScanIndex:
 # --- Label validation ---------------------------------------------------------------------
 
 
+def _canonical_fields(identity: Mapping[str, Any]) -> bool:
+    """Check a valid identity for its exact fields and nonempty, sorted, distinct advisories."""
+    if identity["scanner"] != _OSV_SCANNER:
+        return set(identity) == _LINE_FIELDS
+    if set(identity) != _OSV_FIELDS:
+        return False
+    advisories = identity["advisories"]
+    if not advisories:
+        return False
+    return advisories == sorted(set(advisories))
+
+
 def _accepted_key(identity: Any) -> str | None:
     """Return the canonical key of an accepted identity, or None if it is not canonical."""
     if not isinstance(identity, Mapping):
@@ -167,9 +183,11 @@ def _accepted_key(identity: Any) -> str | None:
     if not isinstance(scanner, str):
         return None
     key = finding_key(scanner, identity)
+    if key is None:
+        return None
     if item_key(identity) != key:
         return None
-    return key
+    return key if _canonical_fields(identity) else None
 
 
 def _vulnerability_fields(item: Any) -> tuple[str, list[Any]] | None:
@@ -199,6 +217,8 @@ def _vulnerability(item: Any) -> tuple[str, frozenset[str]] | None:
     for identity in accepted:
         key = _accepted_key(identity)
         if key is None:
+            return None
+        if key in keys:
             return None
         keys.add(key)
     return vulnerability_id, frozenset(keys)
@@ -379,7 +399,7 @@ def _record_scan(index: _ScanIndex, call: Mapping[str, Any], result: Mapping[str
     path = _call_path(call)
     if not isinstance(tool, str):
         return
-    if tool not in SCAN_TOOLS:
+    if tool not in index.tools:
         return
     if path is None:
         return
@@ -413,7 +433,8 @@ def _link_unique(
             _record_scan(index, call_items[0].payload, linked[0].payload)
 
 
-def _scan_index(events: Sequence[TraceEvent]) -> _ScanIndex:
+def _scan_index(events: Sequence[TraceEvent], offered: Sequence[str]) -> _ScanIndex:
+    """Index the linked scans of the offered scan tools; any other tool gives no evidence."""
     calls: dict[str, list[TraceEvent]] = {}
     results: dict[str, list[TraceEvent]] = {}
     for item in events:
@@ -428,7 +449,8 @@ def _scan_index(events: Sequence[TraceEvent]) -> _ScanIndex:
         elif item.kind == "tool_result":
             results.setdefault(call_id, []).append(item)
     ambiguous = _has_duplicates(calls) or _has_duplicates(results)
-    index = _ScanIndex(set(), set(), set(), set(), ambiguous)
+    tools = frozenset(SCAN_TOOLS).intersection(offered)
+    index = _ScanIndex(tools, set(), set(), set(), set(), ambiguous)
     if not ambiguous:
         _link_unique(calls, results, index)
     return index
@@ -550,9 +572,10 @@ def grade_case(label: Mapping[str, Any], run: CaseRun) -> CaseGrade:
     list of distinct ``{"tool", "path"}`` mappings where ``tool`` is an ADR-004 scan tool and
     ``path`` is a nonempty string. A clean control has an empty ``vulnerabilities`` list; a
     positive case has a nonempty list of ``{"vulnerability_id", "accepted_findings"}`` with
-    distinct nonempty IDs and nonempty lists of canonical ADR-007 identities. No identity may
-    belong to two vulnerabilities of the same case. A label that breaks any of these rules, or
-    whose ``case_id`` differs from the run, returns INVALID_LABEL.
+    distinct nonempty IDs and nonempty lists of canonical ADR-007 identities: only the identity
+    fields, with OSV advisories nonempty, sorted, and distinct. No identity may appear twice in a
+    case, in one vulnerability or in two. A label that breaks any of these rules, or whose
+    ``case_id`` differs from the run, returns INVALID_LABEL.
 
     Validity (ADR-008, D2): the trace holds exactly one decision event, whose outcome is
     "finished"; the answer is one strict JSON array; every required tool is in
@@ -566,16 +589,17 @@ def grade_case(label: Mapping[str, Any], run: CaseRun) -> CaseGrade:
     or scan invalid; it never raises. Reasons are distinct codes from the case vocabulary.
 
     Credit (ADR-008, D1): evidence is the union of the keys of the findings in every complete
-    linked scan result of the trace, whichever tool or path it scanned. A vulnerability is
-    credited once when the answer reports one of its accepted identity keys and that same key is
-    in the evidence. Accepted identities, verified or not, are never extra findings, and an exact
-    repetition of a reported identity earns no extra credit: it counts in ``repeated``.
+    linked scan by an offered tool, required or not, whichever path it scanned. A scan by a tool
+    that was not offered gives no evidence. A vulnerability is credited once when the answer
+    reports one of its accepted identity keys and that same key is in the evidence. Accepted
+    identities, verified or not, are never extra findings, and an exact repetition of a reported
+    identity earns no extra credit: it counts in ``repeated``.
     """
     parsed = _parse_label(label, run.case_id)
     if parsed is None:
         return _invalid_case(run.case_id, (INVALID_LABEL,))
     items = parse_answer(run.answer)
-    index = _scan_index(run.events)
+    index = _scan_index(run.events, run.offered_tools)
     reasons = _case_reasons(parsed, run, items, index)
     if reasons:
         return _invalid_case(run.case_id, reasons)
@@ -635,6 +659,8 @@ def _required_manifest(manifest: Mapping[str, Any]) -> _Manifest:
 def _parse_labels(
     manifest: _Manifest, labels: Mapping[str, Mapping[str, Any]]
 ) -> tuple[dict[str, _ParsedLabel], tuple[str, ...]]:
+    if not isinstance(labels, Mapping):
+        return {}, (INVALID_LABEL,)
     parsed: dict[str, _ParsedLabel] = {}
     reasons: list[str] = []
     for case_id in manifest.cases:
@@ -751,14 +777,14 @@ def grade_profile(
     with finite numbers ``recall_min`` and ``false_alarm_max`` in [0, 1]. Anything else returns
     INVALID_MANIFEST. ``labels`` must map exactly the manifest cases, each label must pass
     ``grade_case`` validation and carry its own case ID; any label problem returns
-    ``"invalid label map: <case_id>"``.
+    ``"invalid label map: <case_id>"``, or INVALID_LABEL alone when ``labels`` is not a mapping.
 
     A manifest case without a run is MISSING_CASE, a case run more than once is DUPLICATE_CASE,
     and a run whose case ID is not in the manifest is UNEXPECTED_CASE. Any invalid case run
     invalidates the whole profile: its reasons are repeated as ``"<code>: <case_id>"``. Structural
     run problems come first (missing and duplicate in manifest order, then unexpected in run
-    order), then case failures in manifest order, then ``"zero denominator: recall"`` or
-    ``"zero denominator: false alarm"`` when the planted pairs or clean controls are zero.
+    order), then case failures in manifest order, then ``"zero denominator: recall"`` when there
+    are no planted pairs and ``"zero denominator: false alarm"`` when there are no clean controls.
 
     For a valid profile, recall is credited pairs over planted pairs, the false alarm rate is
     clean controls whose answer reported any item over all clean controls, and the counters are

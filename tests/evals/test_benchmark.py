@@ -289,13 +289,23 @@ def test_a_non_mapping_trace_payload_is_invalid_not_a_crash(grader):
 
 @pytest.mark.parametrize(
     "answer",
-    ["", "[] []", '{"findings": []}', "not json", "[" * 100_000 + "]" * 100_000],
-    ids=["empty", "two-arrays", "object", "prose", "deep"],
+    ["", "[] []", '{"findings": []}', "not json", "[NaN]", "[" * 100_000 + "]" * 100_000],
+    ids=["empty", "two-arrays", "object", "prose", "nan", "deep"],
 )
 def test_an_answer_that_is_not_one_json_array_is_invalid(grader, answer):
     label = positive_label("p1", [vuln("v1", S1)])
 
     grade = grader.grade_case(label, run_label(grader, label, answer))
+
+    assert_invalid(grade, grader.INVALID_ANSWER)
+
+
+def test_an_answer_that_is_not_text_is_invalid_not_a_crash(grader):
+    label = positive_label("p1", [vuln("v1", S1)])
+    events = (*label_scans(label), finished())
+    run_ = grader.CaseRun(case_id="p1", answer=None, events=events, offered_tools=ALL_TOOLS)
+
+    grade = grader.grade_case(label, run_)
 
     assert_invalid(grade, grader.INVALID_ANSWER)
 
@@ -389,6 +399,16 @@ def test_a_result_linked_to_another_call_id_does_not_satisfy_the_required_scan(g
         result_event("c2", "run_semgrep", envelope("run_semgrep", [S1]), evidence=[key(S1)]),
         finished(),
     ]
+
+    grade = grader.grade_case(label, run_label(grader, label, [S1], events=events))
+
+    assert_invalid(grade, grader.MISSING_SCAN)
+
+
+@pytest.mark.parametrize("call_id", [None, 7], ids=["null", "number"])
+def test_a_scan_without_a_text_call_id_does_not_satisfy_the_required_scan(grader, call_id):
+    label = positive_label("p1", [vuln("v1", S1)])
+    events = [*scan(call_id, "run_semgrep", [S1]), finished()]
 
     grade = grader.grade_case(label, run_label(grader, label, [S1], events=events))
 
@@ -622,6 +642,24 @@ def test_an_unlinked_scan_result_provides_no_evidence(grader):
     assert grade == valid_case(grader, "p1", planted=1, credited=0, missed=("v1",))
 
 
+def test_a_scan_by_a_tool_that_was_not_offered_provides_no_evidence(grader):
+    label = positive_label("p1", [vuln("v1", G1, GS)], required=(("run_gitleaks", "."),))
+    events = [*scan("c1", "run_gitleaks", []), *scan("c2", "run_semgrep", [GS]), finished()]
+
+    unoffered = grader.grade_case(
+        label, run_label(grader, label, [GS], events=events, offered_tools=("run_gitleaks",))
+    )
+    offered = grader.grade_case(
+        label,
+        run_label(
+            grader, label, [GS], events=events, offered_tools=("run_gitleaks", "run_semgrep")
+        ),
+    )
+
+    assert unoffered == valid_case(grader, "p1", planted=1, credited=0, missed=("v1",))
+    assert offered == valid_case(grader, "p1", planted=1, credited=1)
+
+
 def test_two_identities_for_one_vulnerability_earn_one_hit(grader):
     label = positive_label("p1", [vuln("v1", S1, S2)])
 
@@ -657,6 +695,15 @@ def test_a_shared_file_and_line_do_not_create_equivalence(grader):
     grade = grader.grade_case(label, run_label(grader, label, [G1, other], events=events))
 
     assert grade == valid_case(grader, "p1", planted=1, credited=1, extra=1)
+
+
+def test_two_scanners_on_one_line_are_not_equivalent_unless_the_label_says_so(grader):
+    label = positive_label("p1", [vuln("v1", G1)], required=(("run_gitleaks", "."),))
+    events = [*scan("c1", "run_gitleaks", [G1]), *scan("c2", "run_semgrep", [GS]), finished()]
+
+    grade = grader.grade_case(label, run_label(grader, label, [GS], events=events))
+
+    assert grade == valid_case(grader, "p1", planted=1, credited=0, missed=("v1",), extra=1)
 
 
 def test_exact_repetitions_earn_no_extra_credit(grader):
@@ -777,6 +824,16 @@ BAD_LABELS = {
     "string-line-identity": positive_label("p1", [vuln("v1", {**S1, "line": "3"})]),
     "non-canonical-identity": positive_label("p1", [vuln("v1", {**S1, "file": "./app.py"})]),
     "unknown-scanner-identity": positive_label("p1", [vuln("v1", {**S1, "scanner": "trivy"})]),
+    "repeated-identity": positive_label("p1", [vuln("v1", S1, S1)]),
+    "extra-identity-field": positive_label("p1", [vuln("v1", {**S1, "severity": "ERROR"})]),
+    "extra-osv-identity-field": positive_label("p1", [vuln("v1", {**O1, "fixed": "5.4"})]),
+    "empty-advisories": positive_label("p1", [vuln("v1", {**O1, "advisories": []})]),
+    "unsorted-advisories": positive_label(
+        "p1", [vuln("v1", {**O1, "advisories": O1["advisories"][::-1]})]
+    ),
+    "repeated-advisory": positive_label(
+        "p1", [vuln("v1", {**O1, "advisories": [O1["advisories"][0]] * 2})]
+    ),
     "empty-required-scans": positive_label("p1", [vuln("v1", S1)], required=()),
     "unknown-required-tool": positive_label("p1", [vuln("v1", S1)], required=(("run_trivy", "."),)),
     "empty-required-path": positive_label("p1", [vuln("v1", S1)], required=(("run_semgrep", ""),)),
@@ -1126,6 +1183,32 @@ def test_an_unfinished_run_invalidates_the_whole_profile(grader):
     grade = grade_labels(grader, labels, runs)
 
     assert grade == invalid_profile(grader, "model-a", "unfinished run: p3")
+
+
+def test_failed_and_incomplete_scans_invalidate_the_whole_profile(grader):
+    labels = synthetic_set()
+    runs = perfect_runs(grader, labels)
+    failed = [
+        call_event("c1", "run_semgrep", {"path": "."}),
+        result_event("c1", "run_semgrep", "error: sandbox unavailable", ok=False),
+        finished(),
+    ]
+    truncated = [*scan("c1", "run_semgrep", [], total=1), finished()]
+    runs[1] = run_label(grader, labels["p2"], [], events=failed)
+    runs[5] = run_label(grader, labels["c1"], [], events=truncated)
+
+    grade = grade_labels(grader, labels, runs)
+
+    assert grade == invalid_profile(
+        grader, "model-a", "failed required scan: p2", "incomplete required scan: c1"
+    )
+
+
+@pytest.mark.parametrize("labels", [None, [], 5], ids=["none", "list", "number"])
+def test_a_label_map_that_is_not_a_mapping_is_invalid_not_a_crash(grader, labels):
+    grade = grader.grade_profile("model-a", MANIFEST, labels, [])
+
+    assert grade == invalid_profile(grader, "model-a", "invalid label map")
 
 
 def test_a_label_map_that_does_not_cover_the_manifest_is_invalid(grader):

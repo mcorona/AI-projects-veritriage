@@ -22,15 +22,23 @@ _OSV_SCANNER = SCAN_TOOLS["run_osv_scan"]["scanner"]
 def parse_answer(answer: str) -> tuple[str | None, ...] | None:
     """Parse an answer that must be one strict JSON array; None if it is anything else.
 
-    Each array item becomes its canonical key, or None when the item is not a valid finding.
+    Each array item becomes its canonical key, or None when the item is not a valid finding. An
+    answer that is not text, or that uses NaN or Infinity, is not strict JSON.
     """
+    if not isinstance(answer, str):
+        return None
     try:
-        parsed = json.loads(answer.strip())
+        parsed = json.loads(answer.strip(), parse_constant=_reject_constant)
     except (ValueError, RecursionError):
         return None
     if not isinstance(parsed, list):
         return None
     return tuple(item_key(item) for item in parsed)
+
+
+def _reject_constant(name: str) -> None:
+    """Refuse the NaN and Infinity literals that Python's parser accepts beyond JSON."""
+    raise ValueError(f"not a JSON value: {name}")
 
 
 def item_key(item: Any) -> str | None:

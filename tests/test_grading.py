@@ -2,6 +2,8 @@
 
 import json
 
+import pytest
+
 from veritriage.agent.memory import finding_key
 from veritriage.grading import item_key, parse_answer
 
@@ -53,6 +55,16 @@ def test_parse_answer_accepts_only_one_json_array():
     assert parse_answer("{}") is None
     assert parse_answer("not json") is None
     assert parse_answer("[] []") is None
+
+
+@pytest.mark.parametrize("answer", ["[NaN]", "[Infinity]", "[-Infinity]", '[{"line": NaN}]'])
+def test_parse_answer_rejects_constants_that_are_not_json(answer):
+    assert parse_answer(answer) is None
+
+
+@pytest.mark.parametrize("answer", [None, 42, b"[]", []])
+def test_parse_answer_rejects_an_answer_that_is_not_text(answer):
+    assert parse_answer(answer) is None
 
 
 def test_lone_surrogates_are_invalid_items_not_crashes():
