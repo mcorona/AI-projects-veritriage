@@ -848,6 +848,17 @@ def test_finding_key_is_the_stored_key_and_rejects_invalid_findings():
     assert finding_key("semgrep", ["app.py", 3]) is None
 
 
+def test_finding_key_rejects_lone_surrogates_in_any_text_field():
+    surrogate = "\ud800"
+
+    assert finding_key("semgrep", semgrep_finding(file=f"a{surrogate}.py")) is None
+    assert finding_key("semgrep", semgrep_finding(rule=f"rule{surrogate}")) is None
+    assert finding_key("osv", osv_finding(package=f"pkg{surrogate}")) is None
+    assert finding_key("osv", osv_finding(advisories=[f"ADV{surrogate}"])) is None
+    bad = gitleaks_finding(file=f"{surrogate}.py")
+    assert scan_keys("run_gitleaks", gitleaks_envelope(bad)) == ()
+
+
 def test_scan_keys_lists_what_a_successful_scan_showed():
     advisories = sorted(f"ADV-{i:03d}" + "x" * 57 for i in range(10))
     too_long_file = "d/" + "a" * 249 + '"' + ".py"

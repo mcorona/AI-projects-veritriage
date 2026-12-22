@@ -81,12 +81,13 @@ def _compact_json(value: Any) -> str:
     return json.dumps(value, ensure_ascii=False, separators=(",", ":"))
 
 
-def _has_control(value: str) -> bool:
-    return any(unicodedata.category(char) == "Cc" for char in value)
+def _has_control_or_surrogate(value: str) -> bool:
+    """Control characters and lone surrogates: text that cannot be stored or UTF-8 encoded."""
+    return any(unicodedata.category(char) in {"Cc", "Cs"} for char in value)
 
 
 def _valid_text(value: Any, max_chars: int) -> str | None:
-    if not isinstance(value, str) or len(value) > max_chars or _has_control(value):
+    if not isinstance(value, str) or len(value) > max_chars or _has_control_or_surrogate(value):
         return None
     return value
 
@@ -94,7 +95,7 @@ def _valid_text(value: Any, max_chars: int) -> str | None:
 def _valid_path(value: Any) -> str | None:
     if not isinstance(value, str) or not value or len(value) > MAX_PATH_CHARS:
         return None
-    if _has_control(value) or "\\" in value:
+    if _has_control_or_surrogate(value) or "\\" in value:
         return None
     posix = PurePosixPath(value)
     if posix.is_absolute() or ".." in posix.parts:
