@@ -1,0 +1,86 @@
+{
+  "case_id": "w4-028",
+  "family": "dep-pypi",
+  "surface": "vulnerable-dependency",
+  "kind": "positive",
+  "fixture_sha256": "9572e051fb1bd021e77d312104ee928f8b963dcb993f60ab73f0d4932e491301",
+  "required_scans": [
+    {
+      "tool": "run_osv_scan",
+      "path": "."
+    }
+  ],
+  "vulnerabilities": [
+    {
+      "vulnerability_id": "v1",
+      "accepted_findings": [
+        {
+          "scanner": "osv",
+          "file": "requirements.txt",
+          "package": "jinja2",
+          "version": "2.10",
+          "ecosystem": "PyPI",
+          "advisories": [
+            "GHSA-462w-v97r-4m45",
+            "PYSEC-2019-217"
+          ]
+        },
+        {
+          "scanner": "osv",
+          "file": "requirements.txt",
+          "package": "jinja2",
+          "version": "2.10",
+          "ecosystem": "PyPI",
+          "advisories": [
+            "GHSA-cpwx-vrp4-4pq7",
+            "PYSEC-2026-1471"
+          ]
+        },
+        {
+          "scanner": "osv",
+          "file": "requirements.txt",
+          "package": "jinja2",
+          "version": "2.10",
+          "ecosystem": "PyPI",
+          "advisories": [
+            "GHSA-g3rq-g295-4j3m",
+            "PYSEC-2021-66"
+          ]
+        },
+        {
+          "scanner": "osv",
+          "file": "requirements.txt",
+          "package": "jinja2",
+          "version": "2.10",
+          "ecosystem": "PyPI",
+          "advisories": [
+            "GHSA-h5c8-rqwp-cp95",
+            "PYSEC-2026-1473"
+          ]
+        },
+        {
+          "scanner": "osv",
+          "file": "requirements.txt",
+          "package": "jinja2",
+          "version": "2.10",
+          "ecosystem": "PyPI",
+          "advisories": [
+            "GHSA-h75v-3vvj-5mfj",
+            "PYSEC-2026-1474"
+          ]
+        },
+        {
+          "scanner": "osv",
+          "file": "requirements.txt",
+          "package": "jinja2",
+          "version": "2.10",
+          "ecosystem": "PyPI",
+          "advisories": [
+            "GHSA-q2x7-8rv6-6q7h",
+            "PYSEC-2026-1475"
+          ]
+        }
+      ]
+    }
+  ]
+}

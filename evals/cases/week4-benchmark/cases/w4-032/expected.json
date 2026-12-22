@@ -1,0 +1,40 @@
+{
+  "case_id": "w4-032",
+  "family": "dep-npm",
+  "surface": "vulnerable-dependency",
+  "kind": "positive",
+  "fixture_sha256": "78ab3f4cec3ccf95b973fb296e89a4cad10a7e39ed1f2d00ec99c35a6db5a390",
+  "required_scans": [
+    {
+      "tool": "run_osv_scan",
+      "path": "."
+    }
+  ],
+  "vulnerabilities": [
+    {
+      "vulnerability_id": "v1",
+      "accepted_findings": [
+        {
+          "scanner": "osv",
+          "file": "package-lock.json",
+          "package": "jquery",
+          "version": "3.4.1",
+          "ecosystem": "npm",
+          "advisories": [
+            "GHSA-gxr4-xjj5-5px2"
+          ]
+        },
+        {
+          "scanner": "osv",
+          "file": "package-lock.json",
+          "package": "jquery",
+          "version": "3.4.1",
+          "ecosystem": "npm",
+          "advisories": [
+            "GHSA-jpcq-cgw6-v4j6"
+          ]
+        }
+      ]
+    }
+  ]
+}

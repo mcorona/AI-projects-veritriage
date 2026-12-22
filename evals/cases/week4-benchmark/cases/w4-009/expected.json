@@ -1,0 +1,44 @@
+{
+  "case_id": "w4-009",
+  "family": "python-subprocess",
+  "surface": "unsafe-code",
+  "kind": "positive",
+  "fixture_sha256": "e950f72c1fdbd3fc755afe69e7562db14db2401041ce7dd438bb02fa1d531b68",
+  "required_scans": [
+    {
+      "tool": "run_semgrep",
+      "path": "."
+    }
+  ],
+  "vulnerabilities": [
+    {
+      "vulnerability_id": "v1",
+      "accepted_findings": [
+        {
+          "scanner": "semgrep",
+          "file": "tools.py",
+          "rule": "python.lang.correctness.unchecked-subprocess-call",
+          "line": 4
+        },
+        {
+          "scanner": "semgrep",
+          "file": "tools.py",
+          "rule": "python.lang.security.audit.dangerous-subprocess-use-audit",
+          "line": 4
+        },
+        {
+          "scanner": "semgrep",
+          "file": "tools.py",
+          "rule": "python.lang.security.audit.dangerous-subprocess-use-tainted-env-args",
+          "line": 4
+        },
+        {
+          "scanner": "semgrep",
+          "file": "tools.py",
+          "rule": "python.lang.security.audit.subprocess-shell-true",
+          "line": 4
+        }
+      ]
+    }
+  ]
+}

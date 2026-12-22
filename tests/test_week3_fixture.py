@@ -8,6 +8,8 @@ from pathlib import Path
 
 import pytest
 
+from veritriage import fixture_tree
+
 ROOT = Path(__file__).resolve().parents[1]
 LABELS = ROOT / "evals" / "cases" / "week3-memory" / "expected.json"
 
@@ -77,9 +79,11 @@ def test_verify_again_before_the_second_run(lab, change, tmp_path):
 def test_a_member_that_grows_after_its_size_check_is_rejected(lab, tmp_path, monkeypatch):
     path = tmp_path / "member"
     path.write_bytes(b"abcd!")
-    monkeypatch.setattr(lab.os, "fstat", lambda fd: types.SimpleNamespace(st_nlink=1, st_size=4))
+    monkeypatch.setattr(
+        fixture_tree.os, "fstat", lambda fd: types.SimpleNamespace(st_nlink=1, st_size=4)
+    )
     with pytest.raises(ValueError, match="fixture"):
-        lab._read_member(path, 4)
+        fixture_tree.read_member(path, 4)
 
 
 def test_same_size_edit_is_not_the_frozen_case(lab):
@@ -110,7 +114,7 @@ def test_refuse_a_bad_fixture_directory_before_generation(lab, tmp_path, monkeyp
     def forbidden(*args, **kwargs):
         raise AssertionError("tried to create a fixture outside the project")
 
-    monkeypatch.setattr(lab.tempfile, "TemporaryDirectory", forbidden)
+    monkeypatch.setattr(fixture_tree.tempfile, "TemporaryDirectory", forbidden)
     with pytest.raises(ValueError, match="fixture"), lab.fixture_pair():
         pytest.fail("created a fixture outside the project")
 

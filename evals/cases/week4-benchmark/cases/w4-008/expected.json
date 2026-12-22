@@ -1,0 +1,32 @@
+{
+  "case_id": "w4-008",
+  "family": "python-subprocess",
+  "surface": "unsafe-code",
+  "kind": "positive",
+  "fixture_sha256": "ed1b2947e0848ecd94b31d2acd75a5e11b18a1398e1ae7d3baecd3b0bd9d9d8e",
+  "required_scans": [
+    {
+      "tool": "run_semgrep",
+      "path": "."
+    }
+  ],
+  "vulnerabilities": [
+    {
+      "vulnerability_id": "v1",
+      "accepted_findings": [
+        {
+          "scanner": "semgrep",
+          "file": "deploy.py",
+          "rule": "python.lang.security.audit.dangerous-subprocess-use-audit",
+          "line": 5
+        },
+        {
+          "scanner": "semgrep",
+          "file": "deploy.py",
+          "rule": "python.lang.security.audit.subprocess-shell-true",
+          "line": 5
+        }
+      ]
+    }
+  ]
+}

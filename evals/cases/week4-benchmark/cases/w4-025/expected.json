@@ -1,0 +1,31 @@
+{
+  "case_id": "w4-025",
+  "family": "dep-pypi",
+  "surface": "vulnerable-dependency",
+  "kind": "positive",
+  "fixture_sha256": "5be3b5dee69c8894bcdd71f0ecb70b1d4793d9bf7eae3c5c182d7e43a9d28b51",
+  "required_scans": [
+    {
+      "tool": "run_osv_scan",
+      "path": "."
+    }
+  ],
+  "vulnerabilities": [
+    {
+      "vulnerability_id": "v1",
+      "accepted_findings": [
+        {
+          "scanner": "osv",
+          "file": "requirements.txt",
+          "package": "pyyaml",
+          "version": "5.3.1",
+          "ecosystem": "PyPI",
+          "advisories": [
+            "GHSA-8q59-q68h-6hv4",
+            "PYSEC-2021-142"
+          ]
+        }
+      ]
+    }
+  ]
+}

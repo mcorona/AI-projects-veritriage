@@ -1,0 +1,75 @@
+{
+  "case_id": "w4-027",
+  "family": "dep-pypi",
+  "surface": "vulnerable-dependency",
+  "kind": "positive",
+  "fixture_sha256": "d686075c9e7a82c6c3355ea640c40c183272e66de5d4cdec835eaa4cedd795bd",
+  "required_scans": [
+    {
+      "tool": "run_osv_scan",
+      "path": "."
+    }
+  ],
+  "vulnerabilities": [
+    {
+      "vulnerability_id": "v1",
+      "accepted_findings": [
+        {
+          "scanner": "osv",
+          "file": "requirements.txt",
+          "package": "requests",
+          "version": "2.19.0",
+          "ecosystem": "PyPI",
+          "advisories": [
+            "GHSA-9hjg-9r4m-mvj7",
+            "PYSEC-2026-1872"
+          ]
+        },
+        {
+          "scanner": "osv",
+          "file": "requirements.txt",
+          "package": "requests",
+          "version": "2.19.0",
+          "ecosystem": "PyPI",
+          "advisories": [
+            "GHSA-9wx4-h78v-vm56",
+            "PYSEC-2026-1873"
+          ]
+        },
+        {
+          "scanner": "osv",
+          "file": "requirements.txt",
+          "package": "requests",
+          "version": "2.19.0",
+          "ecosystem": "PyPI",
+          "advisories": [
+            "GHSA-gc5v-m9x4-r6x2",
+            "PYSEC-2026-2275"
+          ]
+        },
+        {
+          "scanner": "osv",
+          "file": "requirements.txt",
+          "package": "requests",
+          "version": "2.19.0",
+          "ecosystem": "PyPI",
+          "advisories": [
+            "GHSA-j8r2-6x86-q33q",
+            "PYSEC-2023-74"
+          ]
+        },
+        {
+          "scanner": "osv",
+          "file": "requirements.txt",
+          "package": "requests",
+          "version": "2.19.0",
+          "ecosystem": "PyPI",
+          "advisories": [
+            "GHSA-x84v-xcm2-53pg",
+            "PYSEC-2018-28"
+          ]
+        }
+      ]
+    }
+  ]
+}
