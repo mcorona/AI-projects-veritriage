@@ -66,6 +66,28 @@ which scanner identities should count as equivalent before the case set is froze
   squash-merged, retargeted #34 to `main`, merged `origin/main` into `phase1-w4-grader`
   (`92b49de`), and pushed. On `92b49de` all five CI checks passed: `curriculum`, `lint`, `test`,
   `sec-gates`, and `sandbox`. No live model calls were made; no model cost was incurred.
+- Implemented the deterministic evaluation gate `scripts/week4_eval.py` for
+  [ADR-008](../adr/ADR-008-evaluation-gate.md): each of the 50 frozen cases runs through the real
+  agent loop, MCP scan tools, and sandbox with a scripted client that reports only scan-envelope
+  identities, never reads a label, and exits 0 only on `PASS` (`FAIL` and `INVALID` exit 1).
+  Added 25 tests in `tests/evals/test_week4_eval.py`, including negative tests for malformed and
+  failed tool results, a missing required tool, malformed manifests and labels, and symlinked
+  labels or case directories.
+- Wired the gate into `make evals` and a sixth CI job, `evals`, with pinned action SHAs, read-only
+  permissions, and no secrets. Gates on the final tree: `make lint`, `make test` (787 passed, 68
+  deselected), and `make curriculum-check` exited 0; crapper worst CRAP 7.0 on
+  `scripts/week4_eval.py` with every function at 100% coverage; dryer found no duplicate
+  candidates; mutator killed 36 of 36 mutants with 0 survived and 0 uncovered; semgrep (374 rules)
+  found 0 findings; osv-scanner found no issues; the security review reported no high or medium
+  findings; gitleaks was clean on staged and git-history scans.
+- Ran the real gate with the local sandbox image: `profile=scripted outcome=PASS recall=1
+  false_alarm=0 credited=38 planted=38 clean_reported=0 clean_total=15 extra=0 repeated=0`.
+- Squash-merged [PR #36](https://github.com/mcorona/AI-projects-veritriage/pull/36) as `746be14`
+  after all six checks passed on `07789bd`: `curriculum`, `lint`, `test`, `sec-gates`, `evals`,
+  and `sandbox`. The post-merge CI run on `746be14`
+  ([51189128241](https://github.com/mcorona/AI-projects-veritriage/actions/runs/51189128241))
+  also passed all six jobs. No live model calls were made for the gate; no model cost was
+  incurred.
 
 ### Did not work, and why
 
@@ -82,6 +104,19 @@ which scanner identities should count as equivalent before the case set is froze
   output at 4,000 characters while `evidence` is computed from the full output, so a scan envelope
   longer than the clip is graded `INCOMPLETE_SCAN`. It fails closed and never produces a false
   `PASS`, and the pilot envelopes for the frozen cases stay under the clip.
+- The first quality pass on `scripts/week4_eval.py` found `load_benchmark` at CRAP 10.0,
+  `load_modules` at 85.7% coverage (the `sys.path.insert(0, root)` line was never exercised), and
+  one surviving mutant (`0 -> 1` in that insert). Splitting the loader into `_read_json`,
+  `_case_label`, and `_load_labels` and adding a test that removes the checkout root from
+  `sys.path` brought the worst CRAP to 7.0 and the mutator to 36 of 36 killed.
+- `gitleaks dir . --redact` reported 16 matches in local, gitignored state only: `.env` (1) and
+  `.veritriage/memory/pair-*` (15). No repository file matched; the staged gate and git-history
+  scan were clean.
+- Merge protection is not yet demonstrated. The `VeritriageRule` ruleset on `main` (id 29649112)
+  currently enforces only branch `creation`, with no `required_status_checks` or `pull_request`
+  rule, so `evals` passes as a check but does not yet block a merge. ADR-008's phase exit
+  evidence (a deliberate failing-tool pull request, the failing check and SHA, the effective rule,
+  and the passing check and SHA after restoration) remains for the author.
 
 ### Open question
 
