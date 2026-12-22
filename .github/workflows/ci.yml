@@ -1,6 +1,6 @@
-# CI for VeriTriage. Five independent jobs, none of which needs a model, a secret or a cloud account:
+# CI for VeriTriage. Six independent jobs, none of which needs a model, a secret or a cloud account:
 # lint, the test suite, the living curriculum (ADR-001), the sandbox self-check with the end-to-end
-# scanner tests, and the security gates of sec-mode.
+# scanner tests, the Week 4 evaluation gate (ADR-008), and the security gates of sec-mode.
 name: ci
 
 on:
@@ -87,6 +87,24 @@ jobs:
       - run: make sandbox-build
       - run: make sandbox-check
       - run: make test-sandbox
+
+  # Runs the frozen 50-case Week 4 benchmark through the real scanners in the sandbox image and
+  # grades it with the deterministic grader (ADR-008). Only PASS succeeds; FAIL and INVALID fail.
+  evals:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: ${{ env.UV_VERSION }}
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+      - run: uv sync --locked
+      - run: make sandbox-build
+      - run: make evals
 
   sec-gates:
     runs-on: ubuntu-latest

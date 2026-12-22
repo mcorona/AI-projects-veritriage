@@ -84,6 +84,7 @@ git clone https://github.com/mcorona/AI-projects-veritriage.git && cd AI-project
 make setup              # Python environment, a local .env, the sandbox image, and a readiness report
 make test               # trace recorder, secret redaction, model profiles, curriculum validation and drift
 make sandbox-check      # every isolation property of the sandbox, verified from inside it
+make evals              # the frozen 50-case Week 4 benchmark through the sandbox and its grader
 make curriculum-check   # the syllabus, radar, and progress table match their single source
 ```
 
@@ -98,9 +99,10 @@ What to look for:
 - **The sandbox proves its own isolation.** [`sandbox/check.py`](sandbox/check.py) runs inside the
   container and fails unless the network is unreachable, the root filesystem is read-only, the user is
   not root, and every Linux capability is dropped. CI runs it on every pull request.
-- **CI needs no secret.** Lint, tests, the curriculum check, the sandbox check, and the security gates of
-  [sec-mode](https://github.com/mcorona/sec-mode) (Semgrep, gitleaks) run on every pull request; every
-  third-party action is pinned to a commit, and Dependabot keeps them current.
+- **CI needs no secret.** Lint, tests, the curriculum check, the sandbox check, the Week 4
+  evaluation gate ([ADR-008](docs/adr/ADR-008-evaluation-gate.md)), and the security gates of
+  [sec-mode](https://github.com/mcorona/sec-mode) (Semgrep, gitleaks) run on every pull request;
+  every third-party action is pinned to a commit, and Dependabot keeps them current.
 
 ## The program
 
