@@ -53,3 +53,10 @@ def test_parse_answer_accepts_only_one_json_array():
     assert parse_answer("{}") is None
     assert parse_answer("not json") is None
     assert parse_answer("[] []") is None
+
+
+def test_lone_surrogates_are_invalid_items_not_crashes():
+    assert item_key({**SEMGREP, "file": "a\ud800.py"}) is None
+    assert item_key({**SEMGREP, "rule": "r\ud800"}) is None
+    assert item_key({**OSV, "package": "p\ud800"}) is None
+    assert parse_answer(json.dumps([{**SEMGREP, "file": "\ud800"}])) == (None,)
