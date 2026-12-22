@@ -1,4 +1,4 @@
-.PHONY: setup doctor test test-sandbox lint format curriculum curriculum-check review sandbox-build sandbox-check sandbox-shell
+.PHONY: setup doctor test test-sandbox evals lint format curriculum curriculum-check review sandbox-build sandbox-check sandbox-shell
 
 SANDBOX_IMAGE ?= veritriage-sandbox:local
 
@@ -45,6 +45,11 @@ sandbox-check:
 # first (ADR-006, Decision 5). `make test` deselects them.
 test-sandbox:
 	VERITRIAGE_SANDBOX_IMAGE=$(SANDBOX_IMAGE) uv run pytest -m sandbox
+
+# Runs the frozen Week 4 benchmark through the real scanners in the sandbox image and grades it
+# with the deterministic grader; FAIL or INVALID exits nonzero (ADR-008). Build the image first.
+evals:
+	VERITRIAGE_SANDBOX_IMAGE=$(SANDBOX_IMAGE) uv run python scripts/week4_eval.py
 
 # An interactive shell in the sandbox, with this repository mounted read-only at /workspace.
 sandbox-shell:
