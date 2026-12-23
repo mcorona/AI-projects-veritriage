@@ -13,3 +13,4 @@ Each decision states what was decided, why, what it costs, and what was not chos
 | [ADR-007](ADR-007-agent-memory.md) | Agent memory is a typed, bounded record of earlier scanner findings | Accepted |
 | [ADR-008](ADR-008-evaluation-gate.md) | Separate regression checks from model evaluation | Accepted |
 | [ADR-009](ADR-009-rationale-for-judge.md) | Ask for a short rationale in the answer, judged only for subjective qualities | Accepted |
+| [ADR-010](ADR-010-paid-judge.md) | Use Claude Sonnet 5.6 through the Anthropic API as the paid judge | Proposed |
