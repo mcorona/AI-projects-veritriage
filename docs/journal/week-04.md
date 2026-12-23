@@ -122,3 +122,43 @@ which scanner identities should count as equivalent before the case set is froze
 
 How should the runner and trace keep complete scan evidence for envelopes longer than the
 4,000-character tool-output clip: record a digest, store the full envelope, or raise the clip?
+
+## December 23, 2026
+
+### Done
+
+- Extended the `VeritriageRule` ruleset on `main` (id 29649112), which until today enforced only
+  `creation`. It now also blocks deletion and force pushes, requires a pull request with 0
+  approvals, and requires six status checks from GitHub Actions: `lint`, `test`, `curriculum`,
+  `sandbox`, `evals`, and `sec-gates`. It has no bypass actors.
+- Collected the phase exit evidence that [ADR-008](../adr/ADR-008-evaluation-gate.md) asks for in
+  [PR #38](https://github.com/mcorona/AI-projects-veritriage/pull/38), closed without merging. The
+  regression stopped the MCP server from offering `run_semgrep`, which 19 of the 50 cases require.
+
+  | Commit | `evals` | Merge state | CI run |
+  |---|---|---|---|
+  | `7699d2c`, tool disabled | Failed: `outcome=INVALID reasons=19`, all `required tool not offered` | `BLOCKED` | [51419633274](https://github.com/mcorona/AI-projects-veritriage/actions/runs/51419633274) |
+  | `b10cf49`, tool restored | Passed: `outcome=PASS recall=1 false_alarm=0` | `CLEAN` | [51420769327](https://github.com/mcorona/AI-projects-veritriage/actions/runs/51420769327) |
+
+- The effective rule that prevents the merge is `required_status_checks`, which lists `evals`. The
+  merge state was read from the GitHub API; no merge was attempted.
+- No live model calls were made; no model cost was incurred.
+
+### Did not work, and why
+
+- `evals` was not the only failing check on `7699d2c`. `test` also failed, because 13 unit tests
+  detect the missing tool. The evidence shows that `evals` fails and is required, not that it is
+  the only check that catches this regression.
+- `sandbox` failed on `7699d2c` for an unrelated reason: `public.ecr.aws` answered
+  `429 Too Many Requests` when the job pulled the base image. It passed on `b10cf49`. Now that
+  `sandbox` and `evals` are required, a registry limit can block a healthy pull request until the
+  job is run again.
+- At the author's request, Claude Code applied the ruleset change and wrote the one-line
+  regression. The author has not yet reproduced the exit test alone.
+- The ruleset sets 0 approvals because the author is the only code owner and cannot approve their
+  own pull requests. It enforces green checks, not a second reviewer.
+
+### Open question
+
+How should CI get the sandbox base image so that a registry rate limit does not block a required
+check: cache the image between runs, mirror it, or accept running the job again?
