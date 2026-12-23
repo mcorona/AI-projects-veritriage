@@ -1,7 +1,9 @@
 # ADR-010: Use Claude Sonnet 5.6 through the Anthropic API as the paid judge
 
-- **Status:** Proposed for author confirmation on 2026-12-23. No paid call has run.
-- **Date:** 2026-12-23
+- **Status:** Accepted by the author on 2026-12-23, with a $5 spending cap for the first pass.
+  No paid call has run.
+- **Proposed:** 2026-12-23
+- **Accepted:** 2026-12-23
 - **Related:** [ADR-002](ADR-002-preregistered-targets.md),
   [ADR-003](ADR-003-tool-call-protocol.md), [ADR-008](ADR-008-evaluation-gate.md),
   [ADR-009](ADR-009-rationale-for-judge.md)
