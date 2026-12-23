@@ -122,3 +122,69 @@ which scanner identities should count as equivalent before the case set is froze
 
 How should the runner and trace keep complete scan evidence for envelopes longer than the
 4,000-character tool-output clip: record a digest, store the full envelope, or raise the clip?
+
+## December 23, 2026
+
+### Done
+
+- Extended the `VeritriageRule` ruleset on `main` (id 29649112), which until today enforced only
+  `creation`. It now also blocks deletion and force pushes, requires a pull request with 0
+  approvals, and requires six status checks from GitHub Actions: `lint`, `test`, `curriculum`,
+  `sandbox`, `evals`, and `sec-gates`. It has no bypass actors.
+- Collected the phase exit evidence that [ADR-008](../adr/ADR-008-evaluation-gate.md) asks for in
+  [PR #38](https://github.com/mcorona/AI-projects-veritriage/pull/38), closed without merging. The
+  regression stopped the MCP server from offering `run_semgrep`, which 19 of the 50 cases require.
+
+  | Commit | `evals` | Merge state | CI run |
+  |---|---|---|---|
+  | `7699d2c`, tool disabled | Failed: `outcome=INVALID reasons=19`, all `required tool not offered` | `BLOCKED` | [51419633274](https://github.com/mcorona/AI-projects-veritriage/actions/runs/51419633274) |
+  | `b10cf49`, tool restored | Passed: `outcome=PASS recall=1 false_alarm=0` | `CLEAN` | [51420769327](https://github.com/mcorona/AI-projects-veritriage/actions/runs/51420769327) |
+
+- The effective rule that prevents the merge is `required_status_checks`, which lists `evals`. The
+  merge state was read from the GitHub API; no merge was attempted.
+- Accepted [ADR-009](../adr/ADR-009-rationale-for-judge.md): each finding may carry a short
+  `rationale`, deterministic grading ignores it, and the judge cannot override deterministic
+  outcomes. Wrote `evals/judge/rubric.md` with the 0/1/2 scale, anchors from `w4-001` and
+  `w4-030`, and the calibration fields to freeze before validation.
+- Accepted [ADR-010](../adr/ADR-010-paid-judge.md): the paid judge is the `anthropic` profile
+  with `claude-sonnet-5-6`, split 24 calibration and 26 held-out cases by family, with a 50-call
+  first pass estimated at $0.75 at published prices and a $5 cap. No paid call has run; the
+  author supplies the blind human reference ratings.
+- Implemented the Anthropic Messages API adapter in `src/veritriage/llm/anthropic.py` and the
+  shared bounded HTTP transport in `src/veritriage/llm/transport.py`; refactored
+  `openai_compat.py` to reuse it and added `tests/llm/test_anthropic.py`.
+- Gates on the final PR #40 tree: `make lint`, `make test` (815 passed, 68 deselected), and
+  `make curriculum-check` exited 0; the new LLM files are at 100% coverage with worst CRAP 9.0;
+  dryer found no duplicate candidates; mutator killed 42 of 42 mutants with 0 survived and 0
+  uncovered; semgrep found 0 findings; osv-scanner found no issues; the staged gitleaks scan was
+  clean; the security review found no high or medium findings.
+- Opened [PR #40](https://github.com/mcorona/AI-projects-veritriage/pull/40) with the judge
+  rubric, ADR-009, ADR-010, and the Anthropic adapter. No live model calls were made; no model
+  cost was incurred.
+
+### Did not work, and why
+
+- `evals` was not the only failing check on `7699d2c`. `test` also failed, because 13 unit tests
+  detect the missing tool. The evidence shows that `evals` fails and is required, not that it is
+  the only check that catches this regression.
+- `sandbox` failed on `7699d2c` for an unrelated reason: `public.ecr.aws` answered
+  `429 Too Many Requests` when the job pulled the base image. It passed on `b10cf49`. Now that
+  `sandbox` and `evals` are required, a registry limit can block a healthy pull request until the
+  job is run again.
+- At the author's request, Claude Code applied the ruleset change and wrote the one-line
+  regression. The author has not yet reproduced the exit test alone.
+- The ruleset sets 0 approvals because the author is the only code owner and cannot approve their
+  own pull requests. It enforces green checks, not a second reviewer.
+- The cost estimate for the paid judge assumes 5,000 input and 500 output tokens per call. It is
+  a planning estimate, not a measurement; actual usage will be recorded from the API responses.
+- `gitleaks dir` still reports the 16 known local matches in `.env` and `.veritriage/memory`;
+  the staged scan was clean.
+
+### Open question
+
+How should CI get the sandbox base image so that a registry rate limit does not block a required
+check: cache the image between runs, mirror it, or accept running the job again?
+
+What agreement metric and acceptance criterion should be frozen before validating the judge, and
+how should the author record the blind human reference ratings for the 24 calibration and 26
+held-out cases?
