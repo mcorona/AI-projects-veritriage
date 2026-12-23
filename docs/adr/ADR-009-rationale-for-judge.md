@@ -1,8 +1,9 @@
 # ADR-009: Ask for a short rationale in the answer, judged only for subjective qualities
 
-- **Status:** Proposed. The author chose option A (a rationale in the answer) on 2026-12-23.
+- **Status:** Accepted. The author chose option A (a rationale in the answer) on 2026-12-23.
   The rubric, judge calibration, and collection of explanations from model runs are pending.
 - **Proposed:** 2026-12-23
+- **Accepted:** 2026-12-23
 
 ## Context
 
