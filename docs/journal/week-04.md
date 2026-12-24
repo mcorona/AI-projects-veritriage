@@ -226,8 +226,20 @@ held-out cases?
   [PR #45](https://github.com/mcorona/AI-projects-veritriage/pull/45), with a hook that runs
   Semgrep on each file Claude Code edits. A gitleaks pre-commit hook was installed on the author's
   machine.
-- Merged each pull request after its six required checks passed. No model was called by the
+- Merged these four pull requests after their six required checks passed. No model was called by the
   project; no model cost was incurred.
+- The author ran the phase exit test in
+  [PR #47](https://github.com/mcorona/AI-projects-veritriage/pull/47), closed without merging. The
+  author stopped the MCP server from offering `run_semgrep`, predicted all six check results
+  correctly, restored the tool, and closed the pull request.
+
+  | Commit | `evals` | Merge state | CI run |
+  |---|---|---|---|
+  | `f87b766`, tool disabled | Failed: `outcome=INVALID reasons=19`, all `required tool not offered` | `BLOCKED` | [51654069624](https://github.com/mcorona/AI-projects-veritriage/actions/runs/51654069624) |
+  | `3d3ae89`, tool restored | Passed: `outcome=PASS recall=1 false_alarm=0` | `CLEAN` | [51667849023](https://github.com/mcorona/AI-projects-veritriage/actions/runs/51667849023) |
+
+- `test` and `sandbox` also detected the regression, with 13 and 2 failed tests. For `sandbox` this
+  is new evidence: on December 23 that job failed before its tests ran.
 
 ### Did not work, and why
 
@@ -245,12 +257,15 @@ held-out cases?
   The three cases scan npm lockfiles, and that run still had the 20-second limit. The timeout is
   the likely cause, but the log does not name it.
 - Killing `sandbox/run.sh` left its container running. This was reproduced by hand before the fix.
-- The author has not yet reproduced the phase exit test alone.
+- The exit test was guided. The author made the edit and ran every step, but Claude Code supplied
+  the line to change and the commands. The author has not yet done it without help.
+- On `3d3ae89`, `sandbox` first failed because `public.ecr.aws` answered `Data limit exceeded`. The
+  job passed when it was run again, with no code change.
 - The auto-mode safety classifier was unavailable for part of the session and delayed the sandbox
   and CI changes.
 
 ### Open question
 
 Should the sandbox base image move to GitHub Packages under the same digest? `public.ecr.aws`
-answered `Data limit exceeded` in two CI runs on December 23. A copy would avoid that limit, but
-publishing it needs the author's approval and a new ADR.
+answered `Data limit exceeded` in two CI runs on December 23 and in one on December 24. A copy would
+avoid that limit, but publishing it needs the author's approval and a new ADR.
