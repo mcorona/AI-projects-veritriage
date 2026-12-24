@@ -82,6 +82,21 @@ oversized file. The scan stays bounded by the sandbox: the runner's default time
 `sandbox/run.sh`. A file too large to scan in time ends in the existing timeout error, which tells
 the model to scan a narrower path. A loud failure replaces a silent skip.
 
+**Amendment, 2026-12-24.** The default timeout is now 60 seconds, and the runner removes the
+container when the time runs out. Scans that need far less time locally reached the 20-second limit
+in two CI runs: [51174009655](https://github.com/mcorona/AI-projects-veritriage/actions/runs/51174009655)
+(`w4-029` and `w4-030`) and
+[51432193672](https://github.com/mcorona/AI-projects-veritriage/actions/runs/51432193672)
+(`w4-040`), always in `run_osv_scan`. The cause is not known. The 60 seconds are a judgment, not a
+measurement. The runner now logs how long each scanner takes, and `make test-sandbox` shows those
+times when a test fails, so a later change can set the limit from data.
+
+Killing `sandbox/run.sh` stops only the Docker client, so a scan that timed out could keep running
+and compete with the next one. Each run now names its container, and a timeout removes it by that
+name. If the removal fails, the error says so. The isolation flags and the memory limit do not
+change. A scan that really hangs still fails, 40 seconds later than before, plus up to 10 seconds to
+remove its container.
+
 ## Decision 4: the risks this ADR leaves open
 
 - **gitleaks' default allowlist.** `useDefault` inherits it, so some paths, such as
