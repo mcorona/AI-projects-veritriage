@@ -161,6 +161,15 @@ How should the runner and trace keep complete scan evidence for envelopes longer
 - Opened [PR #40](https://github.com/mcorona/AI-projects-veritriage/pull/40) with the judge
   rubric, ADR-009, ADR-010, and the Anthropic adapter. No live model calls were made; no model
   cost was incurred.
+- Merged [PR #40](https://github.com/mcorona/AI-projects-veritriage/pull/40) as `dcdd236` and
+  [PR #39](https://github.com/mcorona/AI-projects-veritriage/pull/39) as `f681e1f`; local `main`
+  was fast-forwarded to `f681e1f`. Local gates on `main` passed: `make lint`, `make test` (815
+  passed, 68 deselected), and `make curriculum-check`.
+- The post-merge CI run on `f681e1f` (run 51432193672) had `lint`, `test`, `curriculum`,
+  `sec-gates`, and `evals` pass. `sandbox` failed twice: attempt 1 failed in `sandbox-build` with
+  `429 Too Many Requests` from `public.ecr.aws`; attempt 2 passed `sandbox-build` and
+  `sandbox-check`, then failed one of 68 `test-sandbox` tests (`w4-040`) because `run_osv_scan`
+  hit the 20-second `SandboxRunner` timeout.
 
 ### Did not work, and why
 
@@ -179,11 +188,16 @@ How should the runner and trace keep complete scan evidence for envelopes longer
   a planning estimate, not a measurement; actual usage will be recorded from the API responses.
 - `gitleaks dir` still reports the 16 known local matches in `.env` and `.veritriage/memory`;
   the staged scan was clean.
+- The sandbox rerun did not go green: `test-sandbox` failed on clean-code case `w4-040` because
+  `run_osv_scan` returned `the sandboxed command timed out; try a narrower path` instead of
+  `no lockfile`. The other 67 sandbox tests passed. The 20-second `SandboxRunner` timeout is
+  unrelated to the repository change.
 
 ### Open question
 
-How should CI get the sandbox base image so that a registry rate limit does not block a required
-check: cache the image between runs, mirror it, or accept running the job again?
+How should CI get the sandbox base image and handle the 20-second sandbox timeout so that a
+required `sandbox` check does not fail on transient infrastructure: cache or mirror the image,
+raise the timeout, or accept rerunning the job?
 
 What agreement metric and acceptance criterion should be frozen before validating the judge, and
 how should the author record the blind human reference ratings for the 24 calibration and 26
