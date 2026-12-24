@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import http.client
 import urllib.error
 import urllib.request
 from collections.abc import Callable
@@ -54,7 +55,7 @@ def send(
     """POST one body and return the raw reply, refusing failures and oversized replies."""
     try:
         status, raw = transport(url, headers, body, timeout_s)
-    except OSError:
+    except (OSError, http.client.HTTPException):  # the second covers a reply cut off midway
         raise ModelError("the model endpoint could not be reached") from None
     if not 200 <= status < 300:
         raise ModelError(f"the model endpoint answered HTTP {status}")
