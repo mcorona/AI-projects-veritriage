@@ -13,9 +13,9 @@ from typing import Any
 import pytest
 
 from veritriage.llm.anthropic import API_VERSION, AnthropicClient
-from veritriage.llm.client import Message, ModelError, Reply, ToolCall, ToolSpec
+from veritriage.llm.client import Message, ModelError, Reply, ToolCall, ToolSpec, Usage
 from veritriage.llm.profiles import ResolvedProfile, load_profiles, resolve
-from veritriage.llm.transport import MAX_RESPONSE_BYTES
+from veritriage.llm.transport import MAX_RESPONSE_BYTES, default_transport
 
 KEY = "sk-ant-test-KEY-123"
 READ_FILE = ToolSpec(
@@ -40,15 +40,20 @@ def anthropic_without_key() -> ResolvedProfile:
     return dataclasses.replace(anthropic_profile(), api_key=None)
 
 
-def reply_body(
-    content: list[dict[str, Any]] | None = None, usage: dict[str, int] | None = None
-) -> bytes:
+def reply_body(**changes: Any) -> bytes:
+    """A complete reply in the documented shape; `changes` replaces top-level fields."""
     body: dict[str, Any] = {
-        "content": content if content is not None else [{"type": "text", "text": "ok"}]
+        "content": [{"type": "text", "text": "ok"}],
+        "stop_reason": "end_turn",
+        "usage": {"input_tokens": 3, "output_tokens": 2},
     }
-    if usage is not None:
-        body["usage"] = usage
-    return json.dumps(body).encode("utf-8")
+    return json.dumps({**body, **changes}).encode("utf-8")
+
+
+def client_for(body: bytes) -> AnthropicClient:
+    return AnthropicClient(
+        anthropic_profile(), base_url="https://gateway.test", transport=FakeTransport(200, body)
+    )
 
 
 class FakeTransport:
@@ -85,6 +90,18 @@ def silent(handler: type[http.server.BaseHTTPRequestHandler]) -> type:
     return Quiet
 
 
+def client_over_http(server_url: str) -> AnthropicClient:
+    """The adapter over the real transport, with its https host swapped for a local server."""
+
+    def transport(url: str, headers: dict[str, str], body: bytes, timeout_s: float):
+        local = url.replace("https://gateway.test", server_url)
+        return default_transport(local, headers, body, timeout_s)
+
+    return AnthropicClient(
+        anthropic_profile(), base_url="https://gateway.test", transport=transport
+    )
+
+
 def test_builds_the_request_and_maps_text_tool_use_and_usage():
     reply = {
         "content": [
@@ -96,11 +113,12 @@ def test_builds_the_request_and_maps_text_tool_use_and_usage():
                 "input": {"path": "a.py", "line": 3},
             },
         ],
+        "stop_reason": "tool_use",
         "usage": {"input_tokens": 30, "output_tokens": 12},
     }
     transport = FakeTransport(200, json.dumps(reply).encode())
     client = AnthropicClient(
-        anthropic_profile(), base_url="http://gateway.test", transport=transport
+        anthropic_profile(), base_url="https://gateway.test", transport=transport
     )
     conversation = [
         Message(role="system", content="You review code."),
@@ -117,15 +135,16 @@ def test_builds_the_request_and_maps_text_tool_use_and_usage():
 
     assert transport.request is not None
     url, headers, body, timeout_s = transport.request
-    assert url == "http://gateway.test/v1/messages"
+    assert url == "https://gateway.test/v1/messages"
     assert headers["x-api-key"] == KEY
     assert headers["anthropic-version"] == API_VERSION
     assert headers["Content-Type"] == "application/json"
     assert timeout_s == 120
     sent = json.loads(body)
     assert sent["model"] == "claude-sonnet-5-6"
-    assert sent["max_tokens"] == 1024
-    assert sent["temperature"] == 0.0
+    assert sent["max_tokens"] == 4096
+    assert not {"temperature", "top_p", "top_k"} & set(sent)  # this API version answers 400
+    assert "output_config" not in sent
     assert sent["system"] == "You review code."
     assert sent["tools"] == [
         {
@@ -153,6 +172,7 @@ def test_builds_the_request_and_maps_text_tool_use_and_usage():
             ToolCall(id="toolu_1", name="read_file", arguments='{"line":3,"path":"a.py"}'),
         ),
         total_tokens=42,
+        usage=Usage(input_tokens=30, output_tokens=12),
     )
 
 
@@ -175,7 +195,7 @@ def test_uses_the_official_endpoint_and_omits_tools_when_none_are_offered():
 def test_groups_consecutive_tool_results_in_one_user_message():
     transport = FakeTransport(200, reply_body())
     client = AnthropicClient(
-        anthropic_profile(), base_url="http://gateway.test", transport=transport
+        anthropic_profile(), base_url="https://gateway.test", transport=transport
     )
     conversation = [
         Message(role="user", content="Scan."),
@@ -228,14 +248,40 @@ def test_refuses_a_non_positive_max_tokens():
             AnthropicClient(anthropic_profile(), max_tokens=bad)
 
 
-def test_can_omit_temperature_and_accept_one_output_token():
+def test_refuses_to_send_the_key_in_clear_text():
+    for bad in ["http://gateway.test", "http://localhost:8080"]:  # a proxy can see localhost too
+        with pytest.raises(ModelError, match="must use https"):
+            AnthropicClient(anthropic_profile(), base_url=bad)
+
+
+@pytest.mark.parametrize("bad", ["sk-ant\nKEY-123", "sk-ant\u00e9KEY-123"])
+def test_refuses_a_malformed_key_without_showing_it(bad):
+    resolved = dataclasses.replace(anthropic_profile(), api_key=bad)
+
+    with pytest.raises(ModelError, match="not valid") as error:
+        AnthropicClient(resolved)
+
+    assert "KEY-123" not in str(error.value)
+
+
+@pytest.mark.parametrize("field", ["cache_creation_input_tokens", "cache_read_input_tokens"])
+def test_refuses_cached_tokens_because_they_have_another_price(field):
+    counts = {"input_tokens": 3, "output_tokens": 2}
+
+    with pytest.raises(ModelError, match="cached tokens"):
+        client_for(reply_body(usage={**counts, field: 1})).complete(QUESTION, [])
+    for unused in (0, None):
+        assert client_for(reply_body(usage={**counts, field: unused})).complete(QUESTION, [])
+
+
+def test_sends_the_chosen_effort_and_output_limit():
     transport = FakeTransport(200, reply_body())
     client = AnthropicClient(
         anthropic_profile(),
-        base_url="http://gateway.test",
+        base_url="https://gateway.test",
         transport=transport,
         max_tokens=1,
-        temperature=None,
+        effort="low",
     )
 
     client.complete(QUESTION, [])
@@ -243,13 +289,13 @@ def test_can_omit_temperature_and_accept_one_output_token():
     assert transport.request is not None
     sent = json.loads(transport.request[2])
     assert sent["max_tokens"] == 1
-    assert "temperature" not in sent
+    assert sent["output_config"] == {"effort": "low"}
 
 
 def test_empty_assistant_content_is_sent_as_an_empty_string():
     transport = FakeTransport(200, reply_body())
     client = AnthropicClient(
-        anthropic_profile(), base_url="http://gateway.test", transport=transport
+        anthropic_profile(), base_url="https://gateway.test", transport=transport
     )
 
     client.complete([Message(role="assistant", content="")], [])
@@ -282,9 +328,8 @@ def test_does_not_follow_redirects_so_the_key_stays_with_the_host():
     with local_server(silent(Target)) as target_url:
         redirect_class = type("Redirect", (silent(Redirector),), {"location": target_url})
         with local_server(redirect_class) as redirector_url:
-            client = AnthropicClient(anthropic_profile(), base_url=redirector_url)
-            with pytest.raises(ModelError):
-                client.complete(QUESTION, [])
+            with pytest.raises(ModelError, match="HTTP 302"):
+                client_over_http(redirector_url).complete(QUESTION, [])
 
     assert target_hits == []
 
@@ -300,16 +345,15 @@ def test_the_real_http_path_refuses_replies_over_the_size_limit():
             self.wfile.write(body)
 
     with local_server(silent(Oversized)) as url:
-        client = AnthropicClient(anthropic_profile(), base_url=url)
         with pytest.raises(ModelError, match="size limit"):
-            client.complete(QUESTION, [])
+            client_over_http(url).complete(QUESTION, [])
 
 
 def test_accepts_a_reply_of_exactly_the_size_limit():
     body = reply_body()
     padded = body + b" " * (MAX_RESPONSE_BYTES - len(body))
     client = AnthropicClient(
-        anthropic_profile(), base_url="http://gateway.test", transport=FakeTransport(200, padded)
+        anthropic_profile(), base_url="https://gateway.test", transport=FakeTransport(200, padded)
     )
 
     assert client.complete(QUESTION, []).text == "ok"
@@ -319,26 +363,89 @@ def test_refuses_every_status_outside_the_2xx_range():
     for status in (199, 300, 404):
         client = AnthropicClient(
             anthropic_profile(),
-            base_url="http://gateway.test",
+            base_url="https://gateway.test",
             transport=FakeTransport(status, reply_body()),
         )
         with pytest.raises(ModelError, match=f"HTTP {status}"):
             client.complete(QUESTION, [])
 
 
-def test_a_reply_without_usage_counts_zero_tokens():
-    client = AnthropicClient(
-        anthropic_profile(),
-        base_url="http://gateway.test",
-        transport=FakeTransport(200, reply_body()),
-    )
+@pytest.mark.parametrize(
+    "usage",
+    [
+        None,
+        {},
+        {"input_tokens": 3},
+        {"output_tokens": 2},
+        {"input_tokens": -1, "output_tokens": 2},
+        {"input_tokens": 3, "output_tokens": -1},
+        {"input_tokens": "3", "output_tokens": 2},
+        {"input_tokens": True, "output_tokens": 2},
+        {"input_tokens": 3, "output_tokens": 2.5},
+    ],
+)
+def test_a_reply_without_exact_usage_is_refused_because_its_cost_is_unknown(usage):
+    with pytest.raises(ModelError, match="expected shape"):
+        client_for(reply_body(usage=usage)).complete(QUESTION, [])
 
-    assert client.complete(QUESTION, []).total_tokens == 0
+
+def test_accepts_zero_token_counts():
+    reply = client_for(reply_body(usage={"input_tokens": 0, "output_tokens": 0}))
+
+    assert reply.complete(QUESTION, []).usage == Usage(input_tokens=0, output_tokens=0)
+
+
+@pytest.mark.parametrize("stop_reason", ["end_turn", "stop_sequence"])
+def test_accepts_replies_that_finished(stop_reason):
+    assert client_for(reply_body(stop_reason=stop_reason)).complete(QUESTION, []).text == "ok"
+
+
+@pytest.mark.parametrize(
+    "stop_reason",
+    [
+        "max_tokens",
+        "model_context_window_exceeded",
+        "refusal",
+        "pause_turn",
+        "schema_enforcement_failed",
+        "a_future_reason",
+        None,
+        42,
+        ["end_turn"],
+    ],
+)
+def test_refuses_replies_that_did_not_finish(stop_reason):
+    with pytest.raises(ModelError, match="did not finish"):
+        client_for(reply_body(stop_reason=stop_reason)).complete(QUESTION, [])
+
+
+def test_skips_thinking_blocks_and_keeps_them_out_of_the_text():
+    content = [
+        {"type": "thinking", "thinking": "private reasoning", "signature": "abc"},
+        {"type": "redacted_thinking", "data": "xyz"},
+        {"type": "text", "text": "[2]"},
+    ]
+
+    assert client_for(reply_body(content=content)).complete(QUESTION, []).text == "[2]"
+
+
+def test_refuses_thinking_with_a_tool_call_because_it_cannot_be_sent_back():
+    content = [
+        {"type": "thinking", "thinking": "", "signature": "abc"},
+        {"type": "tool_use", "id": "toolu_1", "name": "read_file", "input": {"path": "a.py"}},
+    ]
+
+    with pytest.raises(ModelError, match="thinking"):
+        client_for(reply_body(content=content, stop_reason="tool_use")).complete(
+            QUESTION, [READ_FILE]
+        )
 
 
 def test_error_messages_never_contain_the_key_or_the_reply_body():
     failing = FakeTransport(500, f'{{"error": "bad key {KEY}"}}'.encode())
-    client = AnthropicClient(anthropic_profile(), base_url="http://gateway.test", transport=failing)
+    client = AnthropicClient(
+        anthropic_profile(), base_url="https://gateway.test", transport=failing
+    )
     with pytest.raises(ModelError) as http_error:
         client.complete(QUESTION, [])
     assert KEY not in str(http_error.value)
@@ -346,14 +453,14 @@ def test_error_messages_never_contain_the_key_or_the_reply_body():
 
     malformed = FakeTransport(200, f"not json, key {KEY}".encode())
     shape = AnthropicClient(
-        anthropic_profile(), base_url="http://gateway.test", transport=malformed
+        anthropic_profile(), base_url="https://gateway.test", transport=malformed
     )
     with pytest.raises(ModelError) as shape_error:
         shape.complete(QUESTION, [])
     assert KEY not in str(shape_error.value)
 
     offline = AnthropicClient(
-        anthropic_profile(), base_url="http://gateway.test", transport=unreachable
+        anthropic_profile(), base_url="https://gateway.test", transport=unreachable
     )
     with pytest.raises(ModelError) as network_error:
         offline.complete(QUESTION, [])
@@ -374,13 +481,13 @@ def test_error_messages_never_contain_the_key_or_the_reply_body():
     ],
 )
 def test_malformed_content_blocks_are_refused(content):
-    body = json.dumps({"content": content}).encode()
-    client = AnthropicClient(
-        anthropic_profile(), base_url="http://gateway.test", transport=FakeTransport(200, body)
-    )
-
     with pytest.raises(ModelError, match="expected shape"):
-        client.complete(QUESTION, [])
+        client_for(reply_body(content=content)).complete(QUESTION, [])
+
+
+def test_a_reply_that_is_not_an_object_is_refused():
+    with pytest.raises(ModelError, match="expected shape"):
+        client_for(b"[]").complete(QUESTION, [])
 
 
 @pytest.mark.parametrize(
@@ -397,7 +504,7 @@ def test_assistant_tool_arguments_must_be_a_json_object(arguments):
     ]
     client = AnthropicClient(
         anthropic_profile(),
-        base_url="http://gateway.test",
+        base_url="https://gateway.test",
         transport=FakeTransport(200, reply_body()),
     )
 
@@ -408,7 +515,7 @@ def test_assistant_tool_arguments_must_be_a_json_object(arguments):
 def test_a_tool_result_needs_a_tool_call_id():
     client = AnthropicClient(
         anthropic_profile(),
-        base_url="http://gateway.test",
+        base_url="https://gateway.test",
         transport=FakeTransport(200, reply_body()),
     )
 

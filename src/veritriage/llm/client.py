@@ -47,12 +47,24 @@ class Message:
 
 
 @dataclass(frozen=True)
+class Usage:
+    """The tokens one call was billed for. Input and output are separate: their prices differ."""
+
+    input_tokens: int
+    output_tokens: int
+
+
+@dataclass(frozen=True)
 class Reply:
-    """What the model returned: its text, the tool calls it asked for, and the tokens it used."""
+    """What the model returned: its text, the tool calls it asked for, and the tokens it used.
+
+    `usage` is None when the adapter cannot split the total, so an unknown cost never reads as zero.
+    """
 
     text: str
     tool_calls: tuple[ToolCall, ...]
     total_tokens: int
+    usage: Usage | None = None
 
 
 class ChatClient(Protocol):
