@@ -42,9 +42,9 @@ sandbox-check:
 	VERITRIAGE_SANDBOX_IMAGE=$(SANDBOX_IMAGE) ./sandbox/run.sh .
 
 # The end-to-end scanner tests: the real scanners run in the sandbox image, so it must be built
-# first (ADR-006, Decision 5). `make test` deselects them.
+# first (ADR-006, Decision 5). `make test` deselects them. A failure shows how long each scan took.
 test-sandbox:
-	VERITRIAGE_SANDBOX_IMAGE=$(SANDBOX_IMAGE) uv run pytest -m sandbox
+	VERITRIAGE_SANDBOX_IMAGE=$(SANDBOX_IMAGE) uv run pytest -m sandbox --log-level=INFO --durations=10
 
 # Runs the frozen Week 4 benchmark through the real scanners in the sandbox image and grades it
 # with the deterministic grader; FAIL or INVALID exits nonzero (ADR-008). Build the image first.
