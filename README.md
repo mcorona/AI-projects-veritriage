@@ -101,8 +101,8 @@ What to look for:
   not root, and every Linux capability is dropped. CI runs it on every pull request.
 - **CI needs no secret.** Lint, tests, the curriculum check, the sandbox check, the Week 4
   evaluation gate ([ADR-008](docs/adr/ADR-008-evaluation-gate.md)), and the security gates of
-  [sec-mode](https://github.com/mcorona/sec-mode) (Semgrep, gitleaks) run on every pull request;
-  every third-party action is pinned to a commit, and Dependabot keeps them current.
+  [sec-mode](https://github.com/mcorona/sec-mode) (Semgrep, gitleaks, osv-scanner) run on every
+  pull request; every third-party action is pinned to a commit, and Dependabot keeps them current.
 
 ## The program
 

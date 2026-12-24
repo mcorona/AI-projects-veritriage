@@ -16,5 +16,18 @@
       "Bash(gh pr merge:*)",
       "Bash(docker run:*)"
     ]
+  },
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/semgrep-gate.sh"
+          }
+        ]
+      }
+    ]
   }
 }
