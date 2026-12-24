@@ -202,3 +202,55 @@ raise the timeout, or accept rerunning the job?
 What agreement metric and acceptance criterion should be frozen before validating the judge, and
 how should the author record the blind human reference ratings for the 24 calibration and 26
 held-out cases?
+
+## December 24, 2026
+
+### Done
+
+- Fixed the Anthropic adapter in
+  [PR #42](https://github.com/mcorona/AI-projects-veritriage/pull/42). It omits the sampling
+  parameters that API version 2026-10-21 rejects, skips thinking blocks, refuses unfinished
+  replies, and reports input and output tokens separately. It was checked against the official
+  documentation, not against the live API.
+- Corrected the judge protocol in
+  [PR #43](https://github.com/mcorona/AI-projects-veritriage/pull/43). Calibration uses 10 cases
+  and validation uses 22, with no shared pattern family. The author chose the acceptance criterion:
+  exact agreement of at least 0.80, and a judge score below 2 on at least 75% of the items the
+  author rates 0 or 1. The template for the frozen record is in
+  [`evals/judge/calibration.md`](../../evals/judge/calibration.md).
+- Raised the sandbox timeout from 20 to 60 seconds in
+  [PR #44](https://github.com/mcorona/AI-projects-veritriage/pull/44) and amended
+  [ADR-006](../adr/ADR-006-trusted-scanner-configuration.md). A timeout now also removes the
+  container, and the runner logs how long each scanner takes.
+- Added osv-scanner to the CI security gates in
+  [PR #45](https://github.com/mcorona/AI-projects-veritriage/pull/45), with a hook that runs
+  Semgrep on each file Claude Code edits. A gitleaks pre-commit hook was installed on the author's
+  machine.
+- Merged each pull request after its six required checks passed. No model was called by the
+  project; no model cost was incurred.
+
+### Did not work, and why
+
+- The adapter merged on December 23 could not have worked with Claude Sonnet 5.6. Its tests passed
+  because the fake API followed the same wrong assumptions as the code. No paid call had run.
+- The judge split accepted on December 23 broke ADR-008 D5. The `mixed` cases in calibration reuse
+  patterns from held-out families, and the rubric used a held-out case as an anchor. Nothing had
+  been rated, so the correction invalidates no result.
+- The December 23 entry treats the sandbox timeout as a single event. It had already happened on
+  `main` on December 22, in run
+  [51174009655](https://github.com/mcorona/AI-projects-veritriage/actions/runs/51174009655), for
+  `w4-029` and `w4-030`. The cause is still not known.
+- `evals` failed once on PR #45 with `failed required scan` for `w4-030`, `w4-031`, and `w4-035`,
+  in run [51646812416](https://github.com/mcorona/AI-projects-veritriage/actions/runs/51646812416).
+  The three cases scan npm lockfiles, and that run still had the 20-second limit. The timeout is
+  the likely cause, but the log does not name it.
+- Killing `sandbox/run.sh` left its container running. This was reproduced by hand before the fix.
+- The author has not yet reproduced the phase exit test alone.
+- The auto-mode safety classifier was unavailable for part of the session and delayed the sandbox
+  and CI changes.
+
+### Open question
+
+Should the sandbox base image move to GitHub Packages under the same digest? `public.ecr.aws`
+answered `Data limit exceeded` in two CI runs on December 23. A copy would avoid that limit, but
+publishing it needs the author's approval and a new ADR.
