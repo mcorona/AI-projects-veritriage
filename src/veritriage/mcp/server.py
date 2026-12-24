@@ -564,6 +564,7 @@ def build_server(root: Path, runner: Runner) -> Server:
         tools = [
             types.Tool(name=name, description=info["checks"], input_schema=SCAN_SCHEMA)
             for name, info in SCAN_TOOLS.items()
+            if name != "run_semgrep"
         ]
         tools.append(
             types.Tool(
