@@ -83,7 +83,7 @@ jobs:
           enable-cache: true
           cache-dependency-glob: uv.lock
       - run: uv sync --locked
-      - run: shellcheck -s sh sandbox/run.sh scripts/doctor.sh
+      - run: shellcheck -s sh sandbox/run.sh scripts/doctor.sh .claude/hooks/semgrep-gate.sh
       - run: make sandbox-build
       - run: make sandbox-check
       - run: make test-sandbox
