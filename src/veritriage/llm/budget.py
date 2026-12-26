@@ -1,11 +1,12 @@
-"""The spending guard: the only way this project builds a client for the paid Anthropic API.
+"""The spending guard: every measured call to a paid model goes through it (ADR-010, ADR-011).
 
 Before each call it writes the most that call can cost to a ledger on disk, and it refuses the call
 if that amount would pass the cap. A reply replaces the amount with the real cost. A call that
 fails, or a run that is killed midway, keeps the full amount, because it may have been billed.
 
-The worst case assumes that a token never covers less than one byte of the request. A bill above
-that bound proves the assumption wrong, so the ledger then refuses every later call.
+The worst case assumes that a token never covers less than one byte of the request, and that the
+thinking sent back from an earlier turn is no longer than the output limit. A bill above that bound
+proves an assumption wrong, so the ledger then refuses every later call.
 
 The guard counts only what its ledger holds. Deleting the ledger, or using another one, starts again
 from zero, so a paid run also needs a spending limit at the provider.
@@ -23,10 +24,12 @@ from dataclasses import asdict, dataclass
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from typing import TextIO
+from urllib.parse import urlsplit
 from uuid import uuid4
 
 from veritriage.llm.anthropic import DEFAULT_MAX_TOKENS, AnthropicClient
 from veritriage.llm.client import Message, Reply, ToolSpec, Usage
+from veritriage.llm.openai_compat import OpenAICompatClient
 from veritriage.llm.profiles import ResolvedProfile
 from veritriage.llm.transport import Transport, default_transport
 
@@ -39,19 +42,29 @@ class BudgetError(RuntimeError):
 
 @dataclass(frozen=True)
 class Price:
-    """US dollars per million tokens."""
+    """US dollars per million tokens, for prompts of up to `longest_prompt` tokens."""
 
     input: Decimal
     output: Decimal
+    longest_prompt: int = 1_000_000
 
     def cost(self, usage: Usage) -> Decimal:
         total = self.input * usage.input_tokens + self.output * usage.output_tokens
         return total / 1_000_000
 
 
-# Read on 2026-12-23 from https://platform.claude.com/docs/en/about-claude/pricing (ADR-010).
-# Check the page again before each paid run.
-PRICES = {"claude-sonnet-5-6": Price(input=Decimal(2), output=Decimal(10))}
+# Read on 2026-12-23 from https://platform.claude.com/docs/en/about-claude/pricing and on 2026-12-26
+# from https://api-docs.deepseek.com/quick_start/pricing. Check both pages before each paid run.
+# DeepSeek is counted at its peak price without the cache discount, so its real bill can be lower.
+# Qwen has no entry: its price on the gateway is not known yet (ADR-011).
+PRICES = {
+    "claude-sonnet-5-6": Price(input=Decimal(2), output=Decimal(10)),
+    "claude-opus-5-6": Price(input=Decimal(4), output=Decimal(20)),
+    "claude-haiku-5-5": Price(
+        input=Decimal("0.10"), output=Decimal("0.50"), longest_prompt=100_000
+    ),
+    "deepseek-flash": Price(input=Decimal("0.30"), output=Decimal("1.20")),
+}
 
 
 class Ledger:
@@ -106,7 +119,7 @@ def _read_entry(line: str, number: int) -> tuple[str, Decimal]:
         if not isinstance(call, str) or not isinstance(usd, str) or not line.endswith("\n"):
             raise TypeError
         amount = Decimal(usd)
-        if not amount.is_finite() or amount < 0:
+        if not amount.is_finite() or amount <= 0:  # no call is free
             raise ValueError
     except (ValueError, KeyError, TypeError, InvalidOperation):
         raise BudgetError(f"the spending ledger is damaged at line {number}") from None
@@ -117,7 +130,12 @@ class CappedClient:
     """A paid chat client that cannot spend past its cap. Build it with `open_paid_client`."""
 
     def __init__(
-        self, client: AnthropicClient, ledger: Ledger, *, price: Price, cap: Decimal
+        self,
+        client: AnthropicClient | OpenAICompatClient,
+        ledger: Ledger,
+        *,
+        price: Price,
+        cap: Decimal,
     ) -> None:
         self._client = client
         self._ledger = ledger
@@ -143,7 +161,8 @@ class CappedClient:
             call = str(uuid4())
             self._ledger.write(call, worst_case)
             reply = self._client.complete(messages, tools)
-            if reply.usage is not None:
+            # No real call has an empty prompt, so a bill without input tokens is not believed.
+            if reply.usage is not None and reply.usage.input_tokens > 0:
                 cost = self._price.cost(reply.usage)
                 self._ledger.write(call, cost, **asdict(reply.usage))
                 self._ledger.require_usable()
@@ -151,7 +170,28 @@ class CappedClient:
 
     def _worst_case(self, messages: Sequence[Message], tools: Sequence[ToolSpec]) -> Decimal:
         most_input = len(self._client.request_body(messages, tools)) + HIDDEN_INPUT_TOKENS
+        # Replayed thinking is billed at its full length, which its blocks do not show. It was the
+        # output of an earlier call, so the output limit bounds it.
+        replayed = sum(message.reasoning is not None for message in messages)
+        most_input += replayed * self._client.max_tokens
+        if most_input > self._price.longest_prompt:
+            raise BudgetError("the prompt may be longer than its price allows")
         return self._price.cost(Usage(most_input, self._client.max_tokens))
+
+
+def _build_client(
+    resolved: ResolvedProfile, *, max_tokens: int, effort: str | None, transport: Transport
+) -> AnthropicClient | OpenAICompatClient:
+    kind = resolved.profile.kind
+    if kind == "anthropic":
+        return AnthropicClient(resolved, max_tokens=max_tokens, effort=effort, transport=transport)
+    if kind != "openai_compat":
+        raise BudgetError(f"the guard has no adapter for a {kind} profile")
+    if urlsplit(resolved.base_url or "").scheme != "https":
+        raise BudgetError("a paid endpoint must use https, so its key never travels in clear text")
+    return OpenAICompatClient(
+        resolved, max_tokens=max_tokens, effort=effort, transport=transport, capped=True
+    )
 
 
 @contextmanager
@@ -170,7 +210,7 @@ def open_paid_client(
     price = PRICES.get(resolved.model)
     if price is None:
         raise BudgetError(f"no price is known for the model {resolved.model!r}")
-    client = AnthropicClient(resolved, max_tokens=max_tokens, effort=effort, transport=transport)
+    client = _build_client(resolved, max_tokens=max_tokens, effort=effort, transport=transport)
     ledger.parent.mkdir(parents=True, exist_ok=True)
     with ledger.open("a+", encoding="utf-8") as file:
         try:

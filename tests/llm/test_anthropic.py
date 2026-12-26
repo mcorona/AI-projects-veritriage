@@ -32,7 +32,7 @@ QUESTION = [Message(role="user", content="Review this repository.")]
 
 
 def anthropic_profile() -> ResolvedProfile:
-    env = {"ANTHROPIC_API_KEY": KEY, "ANTHROPIC_MODEL": "claude-sonnet-5-6"}
+    env = {"VERITRIAGE_ANTHROPIC_API_KEY": KEY}
     return resolve(load_profiles()["anthropic"], env=env, synthetic_target=True)
 
 
@@ -429,16 +429,52 @@ def test_skips_thinking_blocks_and_keeps_them_out_of_the_text():
     assert client_for(reply_body(content=content)).complete(QUESTION, []).text == "[2]"
 
 
-def test_refuses_thinking_with_a_tool_call_because_it_cannot_be_sent_back():
+def test_sends_thinking_back_exactly_as_it_came_after_a_tool_call():
     content = [
         {"type": "thinking", "thinking": "", "signature": "abc"},
-        {"type": "tool_use", "id": "toolu_1", "name": "read_file", "input": {"path": "a.py"}},
+        {"type": "text", "text": "Reading."},
+        {"type": "redacted_thinking", "data": "xyz"},
+        {"type": "tool_use", "id": "toolu_1", "name": "read_file", "input": {"z": 1, "a": "é"}},
     ]
+    transport = FakeTransport(200, reply_body(content=content, stop_reason="tool_use"))
+    client = AnthropicClient(
+        anthropic_profile(), base_url="https://gateway.test", transport=transport
+    )
 
-    with pytest.raises(ModelError, match="thinking"):
-        client_for(reply_body(content=content, stop_reason="tool_use")).complete(
-            QUESTION, [READ_FILE]
-        )
+    reply = client.complete(QUESTION, [READ_FILE])
+    assert reply.text == "Reading."
+    turn = Message(
+        role="assistant",
+        content=reply.text,
+        tool_calls=reply.tool_calls,
+        reasoning=reply.reasoning,
+    )
+    result = Message(role="tool", content="x", tool_call_id="toolu_1")
+    client.complete([*QUESTION, turn, result], [READ_FILE])
+
+    assert transport.request is not None
+    sent = json.loads(transport.request[2])["messages"]
+    assert sent[1] == {"role": "assistant", "content": content}
+    assert list(sent[1]["content"][3]["input"]) == ["z", "a"]  # not even the keys move
+    assert sent[2]["content"][0]["tool_use_id"] == "toolu_1"
+
+
+def test_a_reply_without_thinking_has_no_reasoning_to_send_back():
+    assert client_for(reply_body()).complete(QUESTION, []).reasoning is None
+
+
+@pytest.mark.parametrize("reasoning", ["not json", "{}", '"text"'])
+def test_refuses_reasoning_that_did_not_come_from_this_api(reasoning):
+    turn = Message(role="assistant", content="x", reasoning=reasoning)
+
+    with pytest.raises(ModelError, match="expected shape"):
+        client_for(reply_body()).complete([turn], [])
+
+
+def test_reports_the_model_that_answered():
+    assert client_for(reply_body(model="claude-x")).complete(QUESTION, []).model == "claude-x"
+    for unnamed in (None, 42):
+        assert client_for(reply_body(model=unnamed)).complete(QUESTION, []).model is None
 
 
 def test_error_messages_never_contain_the_key_or_the_reply_body():

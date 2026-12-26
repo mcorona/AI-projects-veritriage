@@ -12,7 +12,7 @@ from typing import Any
 
 import pytest
 
-from veritriage.llm.client import Message, ModelError, ToolCall, ToolSpec
+from veritriage.llm.client import Message, ModelError, Reply, ToolCall, ToolSpec, Usage
 from veritriage.llm.openai_compat import MAX_RESPONSE_BYTES, OpenAICompatClient
 from veritriage.llm.profiles import ResolvedProfile, load_profiles, resolve
 
@@ -254,6 +254,121 @@ def test_error_messages_never_contain_the_key_or_the_reply_body():
     with pytest.raises(ModelError) as network_error:
         offline.complete(QUESTION, [READ_FILE])
     assert KEY not in str(network_error.value)
+
+
+def answered(**changes: Any) -> OpenAICompatClient:
+    """A client whose endpoint gives one complete reply; `changes` replaces top-level fields."""
+    choice = {"message": {"role": "assistant", "content": "ok"}, "finish_reason": "stop"}
+    body = {"choices": [choice], "usage": {"total_tokens": 5}, **changes}
+    return OpenAICompatClient(
+        misaipower("http://gateway.test/v1"),
+        transport=FakeTransport(200, json.dumps(body).encode()),
+    )
+
+
+@pytest.mark.parametrize(("sent", "received"), [(3, 2), (3, 0)])
+def test_separates_input_from_output_tokens(sent, received):
+    usage = {"prompt_tokens": sent, "completion_tokens": received, "total_tokens": sent + received}
+
+    assert answered(usage=usage).complete(QUESTION, []).usage == Usage(sent, received)
+
+
+@pytest.mark.parametrize(
+    "usage",
+    [
+        None,
+        {"total_tokens": 5},
+        {"prompt_tokens": 3},
+        {"prompt_tokens": 3, "completion_tokens": -2},
+        {"prompt_tokens": "3", "completion_tokens": 2},
+        {"prompt_tokens": True, "completion_tokens": 2},
+    ],
+)
+def test_usage_that_cannot_be_split_is_unknown_and_not_zero(usage):
+    assert answered(usage=usage).complete(QUESTION, []).usage is None
+
+
+@pytest.mark.parametrize(
+    "reason", ["length", "content_filter", "insufficient_system_resource", "aborted"]
+)
+def test_refuses_a_reply_that_did_not_finish(reason):
+    choice = {"message": {"role": "assistant", "content": "partial"}, "finish_reason": reason}
+
+    with pytest.raises(ModelError, match=f"did not finish: {reason}"):
+        answered(choices=[choice]).complete(QUESTION, [])
+
+
+def test_sends_reasoning_back_and_keeps_it_out_of_the_answer():
+    message = {"role": "assistant", "content": "ok", "reasoning_content": "private"}
+    reply = answered(choices=[{"message": message}]).complete(QUESTION, [])
+    assert (reply.text, reply.reasoning) == ("ok", "private")
+
+    transport = FakeTransport(200, reply_body())
+    client = OpenAICompatClient(misaipower("http://gateway.test/v1"), transport=transport)
+    turns = [
+        Message(role="assistant", content="ok", reasoning=reply.reasoning),
+        Message(role="assistant", content="none"),
+    ]
+    client.complete(turns, [])
+
+    assert transport.request is not None
+    sent = json.loads(transport.request[2])
+    assert sent["messages"][0]["reasoning_content"] == "private"
+    assert "reasoning_content" not in sent["messages"][1]
+    assert not {"tools", "tool_choice", "max_tokens", "reasoning_effort"} & set(sent)
+
+
+def test_empty_reasoning_is_kept_because_the_api_asks_for_the_field_back():
+    message = {"role": "assistant", "content": "ok", "reasoning_content": ""}
+
+    assert answered(choices=[{"message": message}]).complete(QUESTION, []).reasoning == ""
+
+
+def test_reasoning_stays_out_of_repr():
+    reply = Reply(text="ok", tool_calls=(), total_tokens=1, reasoning="private")
+    turn = Message(role="assistant", content="ok", reasoning="private")
+
+    assert "private" not in repr(reply) + repr(turn)
+
+
+@pytest.mark.parametrize("bad", ["sk-one\nsk-two", "sk-clavé", "sk-ключ"])
+def test_refuses_a_malformed_key_without_showing_it(bad):
+    resolved = dataclasses.replace(misaipower("http://127.0.0.1:9/v1"), api_key=bad)
+
+    with pytest.raises(ModelError, match="header is not valid") as error:
+        OpenAICompatClient(resolved).complete(QUESTION, [])
+    assert bad not in str(error.value)
+
+
+def test_a_paid_profile_cannot_be_used_without_the_spending_guard():
+    resolved = misaipower("https://api.test")
+    paid = dataclasses.replace(resolved.profile, paid=True)
+
+    with pytest.raises(ModelError, match="open_paid_client"):
+        OpenAICompatClient(dataclasses.replace(resolved, profile=paid))
+
+
+@pytest.mark.parametrize("reasoning", [None, 42])
+def test_absent_or_malformed_reasoning_is_ignored(reasoning):
+    message = {"role": "assistant", "content": "ok", "reasoning_content": reasoning}
+
+    assert answered(choices=[{"message": message}]).complete(QUESTION, []).reasoning is None
+
+
+def test_sends_the_output_limit_and_effort_and_reports_the_model_that_answered():
+    transport = FakeTransport(
+        200, json.dumps({**json.loads(reply_body()), "model": "m-1"}).encode()
+    )
+    client = OpenAICompatClient(
+        misaipower("http://gateway.test/v1"), transport=transport, max_tokens=1, effort="low"
+    )
+
+    assert client.complete(QUESTION, []).model == "m-1"
+    assert transport.request is not None
+    sent = json.loads(transport.request[2])
+    assert (sent["max_tokens"], sent["reasoning_effort"]) == (1, "low")
+    with pytest.raises(ValueError, match="max_tokens"):
+        OpenAICompatClient(misaipower("http://gateway.test/v1"), max_tokens=0)
 
 
 @pytest.mark.parametrize(

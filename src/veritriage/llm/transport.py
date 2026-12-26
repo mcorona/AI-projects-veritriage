@@ -53,6 +53,8 @@ def send(
     transport: Transport,
 ) -> bytes:
     """POST one body and return the raw reply, refusing failures and oversized replies."""
+    if not all(value.isascii() and value.isprintable() for value in headers.values()):
+        raise ModelError("a request header is not valid")  # http.client would print it, key and all
     try:
         status, raw = transport(url, headers, body, timeout_s)
     except (OSError, http.client.HTTPException):  # the second covers a reply cut off midway

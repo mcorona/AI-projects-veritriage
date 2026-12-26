@@ -33,9 +33,10 @@ output tokens for Claude Sonnet 5.6, and $4 and $20 for Claude Opus 5.6
 Use the `anthropic` profile with model `claude-sonnet-5-6` as the judge for the rationale rubric.
 
 - **Adapter.** The adapter stays behind the existing `ChatClient` interface, uses only the standard
-  library, and has tests with a scripted transport. It reads `ANTHROPIC_API_KEY` and
-  `ANTHROPIC_MODEL` from the environment and never logs a key. Do not call the paid endpoint until
-  the author confirms the run.
+  library, and has tests with a scripted transport. It reads `VERITRIAGE_ANTHROPIC_API_KEY`
+  from the environment, takes the model name from `config/models.yaml`, and never logs a key. The
+  names changed on 2026-12-26, before any paid call, because Claude Code reads `ANTHROPIC_API_KEY`
+  and `ANTHROPIC_MODEL` itself. Do not call the paid endpoint until the author confirms the run.
 - **Frozen judge contract.** The judge receives the rubric, the answer, and the scan evidence
   defined in `evals/judge/rubric.md`. It never receives labels, human ratings, or another profile's
   answer. It returns one integer score per answer item in order and shows no reasoning. Freeze the

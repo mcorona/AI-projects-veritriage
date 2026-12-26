@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import dataclasses
 import json
 import time
 from collections.abc import Callable
@@ -12,8 +13,13 @@ from pathlib import Path
 import pytest
 
 from veritriage.llm.anthropic import AnthropicClient
-from veritriage.llm.budget import BudgetError, open_paid_client
-from veritriage.llm.client import Message, ModelError, Reply, ToolSpec
+from veritriage.llm.budget import (
+    HIDDEN_INPUT_TOKENS,
+    PRICES,
+    BudgetError,
+    open_paid_client,
+)
+from veritriage.llm.client import Message, ModelError, Reply, ToolSpec, Usage
 from veritriage.llm.profiles import ResolvedProfile, load_profiles, resolve
 
 KEY = "sk-ant-test-KEY-123"
@@ -21,9 +27,16 @@ CAP = Decimal(5)
 QUESTION = [Message(role="user", content="Score this private rationale.")]
 
 
-def profile(model: str = "claude-sonnet-5-6") -> ResolvedProfile:
-    env = {"ANTHROPIC_API_KEY": KEY, "ANTHROPIC_MODEL": model}
-    return resolve(load_profiles()["anthropic"], env=env, synthetic_target=True)
+def profile(name: str = "anthropic", **changes: str) -> ResolvedProfile:
+    env = {
+        "VERITRIAGE_ANTHROPIC_API_KEY": KEY,
+        "DEEPSEEK_API_KEY": KEY,
+        "OMNIROUTE_API_KEY": KEY,
+        "OMNIROUTE_BASE_URL": "http://localhost:20128/v1",
+        "QWEN_MODEL": "qwen/example",
+        **changes,
+    }
+    return resolve(load_profiles()[name], env=env, synthetic_target=True)
 
 
 class FakeApi:
@@ -123,17 +136,14 @@ def test_the_worst_case_counts_every_byte_of_the_input(tmp_path):
     assert worst_case(tmp_path, messages) > Decimal(2 * len(text.encode())) / 1_000_000
 
 
-def test_a_bill_of_zero_and_a_bill_at_the_worst_case_are_both_normal(tmp_path):
+def test_a_bill_at_the_worst_case_is_normal(tmp_path):
     limit = worst_case(tmp_path)
     most_input = int((limit - Decimal("0.04096")) * 1_000_000 / 2)  # 4,096 output tokens at $10
+    api = FakeApi(input_tokens=most_input, output_tokens=4_096)
 
-    for name, api, bill in (
-        ("free", FakeApi(input_tokens=0, output_tokens=0), Decimal(0)),
-        ("full", FakeApi(input_tokens=most_input, output_tokens=4_096), limit),
-    ):
-        with open_paid_client(profile(), tmp_path / name, CAP, transport=api) as client:
-            client.complete(QUESTION, [])
-        assert spent(tmp_path / name) == bill
+    with open_paid_client(profile(), tmp_path / "full", CAP, transport=api) as client:
+        client.complete(QUESTION, [])
+    assert spent(tmp_path / "full") == limit
 
 
 def test_a_bill_above_its_worst_case_is_recorded_and_stops_the_run(tmp_path):
@@ -208,15 +218,146 @@ def test_the_worst_case_covers_tools_and_the_tokens_the_api_adds(tmp_path):
     assert worst_case(tmp_path) - output > Decimal(2 * 1_000) / 1_000_000
 
 
-@pytest.mark.parametrize("model", ["misAIPower", "claude-opus-5-6", "claude-sonnet-5-6 "])
+@pytest.mark.parametrize("model", ["misAIPower", "claude-opus-4-1", "claude-sonnet-5-6 "])
 def test_a_model_without_a_known_price_is_refused(tmp_path, model):
-    resolved = profile(model)
-    if model.endswith(" "):  # `resolve` strips it; the guard must not depend on that
-        object.__setattr__(resolved, "model", model)
+    resolved = dataclasses.replace(profile(), model=model)
 
     with pytest.raises(BudgetError, match="no price"):
         with open_paid_client(resolved, tmp_path / "spend", CAP):
             pass
+
+
+def test_qwen_is_refused_until_its_price_on_the_gateway_is_known(tmp_path):
+    with pytest.raises(BudgetError, match="no price"):
+        with open_paid_client(profile("qwen"), tmp_path / "spend", CAP):
+            pass
+
+
+@pytest.mark.parametrize(
+    ("name", "bill"),
+    [  # one million tokens each way, at the published price
+        ("anthropic", "12"),
+        ("claude-haiku", "0.6"),
+        ("claude-opus", "24"),
+        ("deepseek-flash", "1.5"),
+    ],
+)
+def test_every_measured_model_has_its_own_price(name, bill):
+    million = Usage(input_tokens=1_000_000, output_tokens=1_000_000)
+
+    assert PRICES[profile(name).model].cost(million) == Decimal(bill)
+
+
+def test_deepseek_is_capped_through_its_own_endpoint(tmp_path):
+    sent: list[tuple[str, dict]] = []
+
+    def endpoint(url: str, headers: dict[str, str], body: bytes, timeout_s: float):
+        sent.append((url, json.loads(body)))
+        usage = {"prompt_tokens": 1_000, "completion_tokens": 100, "total_tokens": 1_100}
+        choice = {"message": {"role": "assistant", "content": "[2]"}, "finish_reason": "stop"}
+        return 200, json.dumps({"choices": [choice], "usage": usage}).encode()
+
+    with open_paid_client(
+        profile("deepseek-flash"), tmp_path / "spend", CAP, effort="low", transport=endpoint
+    ) as client:
+        assert client.complete(QUESTION, []).text == "[2]"
+        assert client.spent == Decimal("0.00042")  # 1,000 at $0.30 and 100 at $1.20 per million
+
+    [(url, body)] = sent
+    assert url == "https://api.deepseek.com/chat/completions"
+    assert (body["max_tokens"], body["reasoning_effort"]) == (4_096, "low")
+
+
+def test_a_paid_key_never_travels_in_clear_text(tmp_path):
+    resolved = dataclasses.replace(profile("deepseek-flash"), base_url="http://api.deepseek.com")
+
+    with pytest.raises(BudgetError, match="https"):
+        with open_paid_client(resolved, tmp_path / "spend", CAP):
+            pass
+
+
+@pytest.mark.parametrize("reason", [None, "unknown"])
+def test_a_paid_reply_must_say_that_it_finished(tmp_path, reason):
+    def endpoint(url: str, headers: dict[str, str], body: bytes, timeout_s: float):
+        choice = {"message": {"role": "assistant", "content": "part"}, "finish_reason": reason}
+        return 200, json.dumps({"choices": [choice]}).encode()
+
+    with open_paid_client(
+        profile("deepseek-flash"), tmp_path / "spend", CAP, transport=endpoint
+    ) as client:
+        with pytest.raises(ModelError, match="did not finish"):
+            client.complete(QUESTION, [])
+
+
+def test_a_bill_without_input_tokens_keeps_the_worst_case(tmp_path):
+    with open_paid_client(
+        profile(), tmp_path / "spend", CAP, transport=FakeApi(input_tokens=0, output_tokens=0)
+    ) as client:
+        client.complete(QUESTION, [])
+        assert client.spent == worst_case(tmp_path)
+
+
+def test_a_bill_of_one_input_token_is_believed(tmp_path):
+    with open_paid_client(
+        profile(), tmp_path / "spend", CAP, transport=FakeApi(input_tokens=1, output_tokens=0)
+    ) as client:
+        client.complete(QUESTION, [])
+        assert client.spent == Decimal("0.000002")
+
+
+def test_replayed_thinking_is_reserved_at_the_length_it_was_billed(tmp_path):
+    """The blocks sent back can be shorter than the thinking they stand for."""
+    turn = Message(role="assistant", content="", reasoning='[{"type": "thinking"}]')
+    folders = [tmp_path / "one", tmp_path / "two"]
+    [one, two] = [
+        worst_case(folder, [*QUESTION, *[turn] * count])
+        for count, folder in enumerate(folders, start=1)
+    ]
+
+    assert two - one > Decimal("0.008192")  # 4,096 more input tokens at $2 per million
+
+
+def test_a_prompt_beyond_the_priced_length_is_refused(tmp_path):
+    api = FakeApi()
+    long_prompt = [Message(role="user", content="x" * 100_000)]  # Haiku costs more past 100,000
+
+    with open_paid_client(
+        profile("claude-haiku"), tmp_path / "spend", CAP, transport=api
+    ) as client:
+        with pytest.raises(BudgetError, match="longer than"):
+            client.complete(long_prompt, [])
+        client.complete(QUESTION, [])
+    assert api.calls == 1
+
+
+def test_the_priced_length_itself_is_still_allowed(tmp_path):
+    haiku = profile("claude-haiku")
+    empty = len(AnthropicClient(haiku).request_body([Message(role="user", content="")], []))
+    room = 100_000 - HIDDEN_INPUT_TOKENS - empty
+
+    with open_paid_client(haiku, tmp_path / "spend", CAP, transport=FakeApi()) as client:
+        client.complete([Message(role="user", content="x" * room)], [])
+        with pytest.raises(BudgetError, match="longer than"):
+            client.complete([Message(role="user", content="x" * (room + 1))], [])
+
+
+def test_a_profile_kind_without_an_adapter_is_refused(tmp_path):
+    bedrock = dataclasses.replace(profile().profile, kind="bedrock_converse")
+
+    with pytest.raises(BudgetError, match="bedrock_converse"):
+        with open_paid_client(
+            dataclasses.replace(profile(), profile=bedrock), tmp_path / "spend", CAP
+        ):
+            pass
+
+
+def test_models_can_share_one_ledger_and_one_cap(tmp_path):
+    ledger = tmp_path / "spend"
+    for name in ("anthropic", "claude-opus"):
+        with open_paid_client(profile(name), ledger, CAP, transport=FakeApi()) as client:
+            client.complete(QUESTION, [])
+
+    assert spent(ledger) == Decimal("0.009")  # $0.003 for Sonnet and $0.006 for Opus
 
 
 @pytest.mark.parametrize("cap", [Decimal(0), Decimal(-1), Decimal("NaN"), Decimal("Infinity")])
@@ -236,6 +377,7 @@ def test_the_cap_must_be_a_positive_amount(tmp_path, cap):
         '{"call": "a"}',
         '{"call": "a", "usd": 0.1}',
         '{"call": "a", "usd": "-0.1"}',
+        '{"call": "a", "usd": "0"}',
         '{"call": "a", "usd": "NaN"}',
         '{"call": "a", "usd": "free"}',
         "",
