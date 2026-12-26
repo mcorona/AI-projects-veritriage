@@ -60,8 +60,8 @@ Use the `anthropic` profile with model `claude-sonnet-5-6` as the judge for the 
   undefined (expected disagreement is zero).
 - **Call count.** One judge call per case answer, with all findings in that answer scored in the
   same call. One pass over the 32 judge cases is 32 calls: 10 calibration and 22 held-out
-  validation. Repeat for all three Week 5 model profiles only after the first pass is reviewed:
-  at most 96 calls (three passes of 32). The actual number of findings is known after the Week 5
+  validation. Repeat for all four Week 5 models of ADR-011 only after the first pass is reviewed:
+  at most 128 calls (four passes of 32). The actual number of findings is known after the Week 5
   runs.
 
 ### Cost estimate before any paid call
@@ -74,7 +74,10 @@ column assumes that every call uses the full 4,096-token output limit:
 | Calls | Input tokens | Expected cost | Ceiling at the output limit |
 |---|---|---|---|
 | 32 | 160,000 | $0.48 | $1.63 |
-| 96 | 480,000 | $1.44 | $4.89 |
+| 128 | 640,000 | $1.92 | $6.52 |
+
+The ceiling for 128 calls is above the $5 cap. The cap stays, so the spending guard would stop the
+judge before the last pass if every call used the full output limit.
 
 The estimate uses the rubric, the 4,000-character tool-output clip in
 `src/veritriage/agent/loop.py`, and archived answers of 518 to 562 bytes as bounds; actual usage
