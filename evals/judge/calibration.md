@@ -67,9 +67,11 @@ Counts verified in `evals/cases/week4-benchmark/cases/*/expected.json`. Ranges a
 
 ## Judge prompt and parameters
 
-- **Prompt text:** `<paste or link the exact prompt>`; SHA-256 `<hash>`.
+- **Prompt text:** the whole of [`prompt.md`](prompt.md), sent unchanged; SHA-256 `<hash>`.
 - **Prompt inputs per case:** rubric text, answer items with exact fields, and scan evidence as
   defined in `rubric.md`. No labels, expected identities, human ratings, or other profile answers.
+- **Rubric text:** the rubric up to, but not including, "Calibration protocol". That section names
+  the case families and the held-out split, which the judge must never receive.
 - **Prompt instruction on output:** return only the JSON array of integer scores, in answer-item
   order, with no reasoning or other text.
 - **Model and parameters:** `claude-sonnet-5-6` through `anthropic`, API version `2026-10-21`,
