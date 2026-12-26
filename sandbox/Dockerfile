@@ -13,10 +13,10 @@
 # Both binaries are downloaded at build time and verified against the releases' checksums files.
 # The sandbox keeps its --network none property at runtime: no scan ever needs the network.
 #
-# The base image is pinned by digest and pulled from Amazon's public mirror of the Docker Official
-# Images (ADR-005). The digest, not the registry, decides what is pulled; to bump it, follow
-# "Updating the base image" in sandbox/README.md.
-FROM public.ecr.aws/docker/library/python:3.12-slim-bookworm@sha256:44cf1793efa7c7a476bb0f2cff81443f4a072c90c1cb127e2924933daa3e8c64
+# The base image is the Docker Official Image, pinned by digest (ADR-005) and pulled from an
+# unmodified copy in GitHub Packages (ADR-012). The digest, not the registry, decides what is
+# pulled; to bump it, follow "Updating the base image" in sandbox/README.md.
+FROM ghcr.io/mcorona/veritriage-sandbox-base:3.12-slim-bookworm@sha256:44cf1793efa7c7a476bb0f2cff81443f4a072c90c1cb127e2924933daa3e8c64
 
 ARG SEMGREP_VERSION=1.189.0
 ARG GITLEAKS_VERSION=8.30.1

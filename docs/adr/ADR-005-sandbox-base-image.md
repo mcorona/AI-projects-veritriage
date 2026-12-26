@@ -1,7 +1,7 @@
 # ADR-005: The sandbox base image comes from the AWS mirror, pinned by digest
 
 - **Status:** Accepted. The author delegated the choice to Claude on 2026-12-16, after the evidence
-  below.
+  below. [ADR-012](ADR-012-sandbox-base-copy.md) changes the registry and keeps the digest pin.
 - **Date:** 2026-12-16
 
 ## Context
