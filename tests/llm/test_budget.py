@@ -1,0 +1,305 @@
+"""The spending guard: no paid call starts unless its worst case still fits under the cap."""
+
+from __future__ import annotations
+
+import json
+import time
+from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
+from decimal import Decimal
+from pathlib import Path
+
+import pytest
+
+from veritriage.llm.anthropic import AnthropicClient
+from veritriage.llm.budget import BudgetError, open_paid_client
+from veritriage.llm.client import Message, ModelError, Reply, ToolSpec
+from veritriage.llm.profiles import ResolvedProfile, load_profiles, resolve
+
+KEY = "sk-ant-test-KEY-123"
+CAP = Decimal(5)
+QUESTION = [Message(role="user", content="Score this private rationale.")]
+
+
+def profile(model: str = "claude-sonnet-5-6") -> ResolvedProfile:
+    env = {"ANTHROPIC_API_KEY": KEY, "ANTHROPIC_MODEL": model}
+    return resolve(load_profiles()["anthropic"], env=env, synthetic_target=True)
+
+
+class FakeApi:
+    """Stands in for the paid endpoint and counts the calls that reach it."""
+
+    def __init__(self, input_tokens: int = 1_000, output_tokens: int = 100, status: int = 200):
+        self.calls = 0
+        self.status = status
+        self.usage = {"input_tokens": input_tokens, "output_tokens": output_tokens}
+
+    def __call__(self, url: str, headers: dict[str, str], body: bytes, timeout_s: float):
+        self.calls += 1
+        reply = {
+            "content": [{"type": "text", "text": "[2]"}],
+            "stop_reason": "end_turn",
+            "usage": self.usage,
+        }
+        return self.status, json.dumps(reply).encode()
+
+
+def spent(ledger: Path) -> Decimal:
+    with open_paid_client(profile(), ledger, CAP) as client:
+        return client.spent
+
+
+def worst_case(folder: Path, messages: list[Message] = QUESTION) -> Decimal:
+    """What one call reserves, read from the ledger of a call that failed."""
+    ledger = folder / "worst-case.jsonl"
+    with open_paid_client(profile(), ledger, CAP, transport=FakeApi(status=500)) as client:
+        with pytest.raises(ModelError):
+            client.complete(messages, [])
+        return client.spent
+
+
+def test_a_call_is_charged_its_real_usage_and_a_later_run_remembers_it(tmp_path):
+    ledger = tmp_path / "new" / "folder" / "spend.jsonl"
+    with open_paid_client(profile(), ledger, CAP, transport=FakeApi()) as client:
+        assert client.complete(QUESTION, []).text == "[2]"
+        assert client.spent == Decimal("0.003")  # 1,000 at $2 and 100 at $10 per million
+
+    assert spent(ledger) == Decimal("0.003")
+
+
+def test_a_call_that_could_pass_the_cap_never_reaches_the_api(tmp_path):
+    limit = worst_case(tmp_path)
+    api = FakeApi()
+
+    with open_paid_client(
+        profile(), tmp_path / "a", limit - Decimal("0.000001"), transport=api
+    ) as client:
+        with pytest.raises(BudgetError, match="cap"):
+            client.complete(QUESTION, [])
+        assert (api.calls, client.spent) == (0, 0)
+    with open_paid_client(profile(), tmp_path / "b", limit, transport=api) as client:
+        client.complete(QUESTION, [])  # a worst case that fits exactly is allowed
+    assert api.calls == 1
+
+
+def test_a_long_loop_stops_under_the_cap_even_when_every_call_costs_the_most(tmp_path):
+    api = FakeApi(input_tokens=1_000, output_tokens=4_096)
+
+    with open_paid_client(profile(), tmp_path / "spend", Decimal("0.5"), transport=api) as client:
+        with pytest.raises(BudgetError):
+            for _ in range(1_000):
+                client.complete(QUESTION, [])
+        assert Decimal("0.4") < client.spent <= Decimal("0.5")
+
+
+@pytest.mark.parametrize("failure", [KeyboardInterrupt, OSError])
+def test_a_call_cut_off_midway_stays_charged_at_its_worst_case(tmp_path, failure):
+    def interrupted(*request):
+        raise failure
+
+    ledger = tmp_path / "spend"
+    with open_paid_client(profile(), ledger, CAP, transport=interrupted) as client:
+        with pytest.raises((KeyboardInterrupt, ModelError)):
+            client.complete(QUESTION, [])
+
+    assert spent(ledger) == worst_case(tmp_path) > Decimal("0.04")  # 4,096 output tokens at $10
+
+
+def test_a_reply_that_hides_its_usage_stays_charged_at_its_worst_case(tmp_path, monkeypatch):
+    silent = Reply(text="[2]", tool_calls=(), total_tokens=0)
+    monkeypatch.setattr(AnthropicClient, "complete", lambda self, messages, tools: silent)
+    ledger = tmp_path / "spend"
+
+    with open_paid_client(profile(), ledger, CAP) as client:
+        assert client.complete(QUESTION, []) == silent
+
+    assert spent(ledger) > Decimal("0.04")
+
+
+def test_the_worst_case_counts_every_byte_of_the_input(tmp_path):
+    text = "漢字🔒\n" * 10_000
+    messages = [Message(role="user", content=text)]
+
+    assert worst_case(tmp_path, messages) > Decimal(2 * len(text.encode())) / 1_000_000
+
+
+def test_a_bill_of_zero_and_a_bill_at_the_worst_case_are_both_normal(tmp_path):
+    limit = worst_case(tmp_path)
+    most_input = int((limit - Decimal("0.04096")) * 1_000_000 / 2)  # 4,096 output tokens at $10
+
+    for name, api, bill in (
+        ("free", FakeApi(input_tokens=0, output_tokens=0), Decimal(0)),
+        ("full", FakeApi(input_tokens=most_input, output_tokens=4_096), limit),
+    ):
+        with open_paid_client(profile(), tmp_path / name, CAP, transport=api) as client:
+            client.complete(QUESTION, [])
+        assert spent(tmp_path / name) == bill
+
+
+def test_a_bill_above_its_worst_case_is_recorded_and_stops_the_run(tmp_path):
+    ledger = tmp_path / "spend"
+    api = FakeApi(input_tokens=1_000_000)
+
+    with open_paid_client(profile(), ledger, CAP, transport=api) as client:
+        with pytest.raises(BudgetError, match="more than its worst case"):
+            client.complete(QUESTION, [])
+
+        with pytest.raises(BudgetError, match="review the bound"):  # catching it changes nothing
+            client.complete(QUESTION, [])
+
+    assert spent(ledger) == Decimal("2.001")
+    with open_paid_client(profile(), ledger, CAP, transport=api) as client:
+        with pytest.raises(BudgetError, match="review the bound"):
+            client.complete(QUESTION, [])
+    assert api.calls == 1
+
+
+def test_threads_that_share_a_client_cannot_pass_the_cap_together(tmp_path):
+    api = FakeApi(input_tokens=1_000, output_tokens=4_096)
+
+    def slow(*request):
+        time.sleep(0.01)
+        return api(*request)
+
+    def attempt(client) -> bool:
+        try:
+            client.complete(QUESTION, [])
+        except BudgetError:
+            return False
+        return True
+
+    with open_paid_client(profile(), tmp_path / "spend", Decimal("0.1"), transport=slow) as client:
+        with ThreadPoolExecutor(20) as pool:
+            accepted = sum(pool.map(attempt, [client] * 20))
+        assert client.spent <= Decimal("0.1")
+    assert accepted == api.calls == 2
+
+
+def test_a_forked_process_cannot_spend_from_a_copy_of_the_ledger(tmp_path, monkeypatch):
+    api = FakeApi()
+    with open_paid_client(profile(), tmp_path / "spend", CAP, transport=api) as client:
+        monkeypatch.setattr("veritriage.llm.budget.os.getpid", lambda: -1)
+        with pytest.raises(BudgetError, match="another process"):
+            client.complete(QUESTION, [])
+    assert api.calls == 0
+
+
+@pytest.mark.parametrize("replacement", [None, ""])
+def test_a_ledger_removed_or_replaced_during_a_run_stops_it(tmp_path, replacement):
+    ledger, api = tmp_path / "spend", FakeApi()
+    with open_paid_client(profile(), ledger, CAP, transport=api) as client:
+        ledger.rename(tmp_path / "moved")
+        if replacement is not None:
+            ledger.write_text(replacement)
+        with pytest.raises(BudgetError, match="moved or replaced"):
+            client.complete(QUESTION, [])
+    assert api.calls == 0
+
+
+def test_the_worst_case_covers_tools_and_the_tokens_the_api_adds(tmp_path):
+    tool = ToolSpec(name="scan", description="x" * 50_000, parameters={"type": "object"})
+    ledger = tmp_path / "spend"
+    with open_paid_client(profile(), ledger, CAP, transport=FakeApi(status=500)) as client:
+        with pytest.raises(ModelError):
+            client.complete(QUESTION, [tool])
+        assert client.spent - worst_case(tmp_path) > Decimal(2 * 50_000) / 1_000_000
+
+    output = Decimal("0.04096")
+    assert worst_case(tmp_path) - output > Decimal(2 * 1_000) / 1_000_000
+
+
+@pytest.mark.parametrize("model", ["misAIPower", "claude-opus-5-6", "claude-sonnet-5-6 "])
+def test_a_model_without_a_known_price_is_refused(tmp_path, model):
+    resolved = profile(model)
+    if model.endswith(" "):  # `resolve` strips it; the guard must not depend on that
+        object.__setattr__(resolved, "model", model)
+
+    with pytest.raises(BudgetError, match="no price"):
+        with open_paid_client(resolved, tmp_path / "spend", CAP):
+            pass
+
+
+@pytest.mark.parametrize("cap", [Decimal(0), Decimal(-1), Decimal("NaN"), Decimal("Infinity")])
+def test_the_cap_must_be_a_positive_amount(tmp_path, cap):
+    with pytest.raises(ValueError, match="cap"):
+        with open_paid_client(profile(), tmp_path / "spend", cap):
+            pass
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "not json",
+        '{"call": "a", "usd": "0.1"',
+        "[]",
+        '{"usd": "0.1"}',
+        '{"call": "a"}',
+        '{"call": "a", "usd": 0.1}',
+        '{"call": "a", "usd": "-0.1"}',
+        '{"call": "a", "usd": "NaN"}',
+        '{"call": "a", "usd": "free"}',
+        "",
+    ],
+)
+def test_a_damaged_ledger_is_refused_instead_of_read_as_zero(tmp_path, line):
+    ledger = tmp_path / "spend"
+    ledger.write_text(f'{{"call": "z", "usd": "1"}}\n{line}\n')
+
+    with pytest.raises(BudgetError, match="line 2"):
+        spent(ledger)
+
+
+def test_a_last_line_cut_short_by_a_crash_is_refused(tmp_path):
+    ledger = tmp_path / "spend"
+    ledger.write_text('{"call": "a", "usd": "1"}')  # valid JSON, but the newline never arrived
+
+    with pytest.raises(BudgetError, match="line 1"):
+        spent(ledger)
+
+
+def test_two_runs_cannot_share_a_ledger_at_the_same_time(tmp_path):
+    ledger = tmp_path / "spend"
+    with open_paid_client(profile(), ledger, CAP):
+        with pytest.raises(BudgetError, match="in use"):
+            spent(ledger)
+
+    assert spent(ledger) == 0  # the lock ends with the run
+
+
+def test_the_ledger_holds_amounts_but_no_text_and_no_key(tmp_path):
+    ledger = tmp_path / "spend"
+    with open_paid_client(profile(), ledger, CAP, transport=FakeApi()) as client:
+        client.complete(QUESTION, [])
+
+    records = [json.loads(line) for line in ledger.read_text().splitlines()]
+    assert [set(record) for record in records] == [
+        {"call", "usd"},
+        {"call", "usd", "input_tokens", "output_tokens"},
+    ]
+    assert records[0]["call"] == records[1]["call"]
+
+
+def test_the_output_limit_and_effort_reach_the_request(tmp_path):
+    sent: list[dict] = []
+
+    def recording(url: str, headers: dict[str, str], body: bytes, timeout_s: float):
+        sent.append(json.loads(body))
+        return FakeApi(output_tokens=10)(url, headers, body, timeout_s)
+
+    options: dict[str, Callable | int | str] = {"transport": recording, "effort": "medium"}
+    with open_paid_client(profile(), tmp_path / "a", CAP, max_tokens=50, **options) as client:
+        client.complete(QUESTION, [])
+
+    assert (sent[0]["max_tokens"], sent[0]["output_config"]) == (50, {"effort": "medium"})
+
+
+def test_nothing_else_in_the_project_builds_the_paid_client():
+    root = Path(__file__).resolve().parents[2]
+    users = {
+        path.name
+        for folder in ("src", "scripts", "evals")
+        for path in (root / folder).rglob("*.py")
+        if "AnthropicClient(" in path.read_text(encoding="utf-8")
+    }
+
+    assert users == {"budget.py"}

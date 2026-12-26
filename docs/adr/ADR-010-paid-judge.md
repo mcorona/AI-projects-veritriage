@@ -55,9 +55,9 @@ Use the `anthropic` profile with model `claude-sonnet-5-6` as the judge for the 
   and the author's blind ratings must be at least 0.80, and at least 75% of items the author rated
   0 or 1 must receive a judge score below 2. If fewer than 4 human-rated 0/1 items exist, report
   the result as inconclusive. Items that a rubric rule already fixes at 0, such as a missing
-  rationale, do not count toward any of these numbers. Every result includes the 3x3 score table; quadratic weighted kappa
-  is a secondary number when defined, with undefined cases reported as undefined (expected
-  disagreement is zero).
+  rationale, do not count toward any of these numbers. Every result includes the 3x3 score table;
+  quadratic weighted kappa is a secondary number when defined, with undefined cases reported as
+  undefined (expected disagreement is zero).
 - **Call count.** One judge call per case answer, with all findings in that answer scored in the
   same call. One pass over the 32 judge cases is 32 calls: 10 calibration and 22 held-out
   validation. Repeat for all three Week 5 model profiles only after the first pass is reviewed:
@@ -94,6 +94,9 @@ the estimate.
 ## Consequences
 
 - The judge model is a paid US frontier model, and its cost is recorded from actual usage.
+- `src/veritriage/llm/budget.py` enforces the cap. It reserves the worst case of each call in a
+  ledger on disk before the call, and it refuses a call that could pass the cap. Deleting the ledger
+  resets the count, so a paid run also needs a spending limit at the provider.
 - Without a temperature setting, the judge can score the same item differently in two runs. One
   pass does not measure that variation.
 - The calibration cases contain no secrets, so the judge meets secret findings for the first time

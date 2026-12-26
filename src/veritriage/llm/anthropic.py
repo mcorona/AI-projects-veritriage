@@ -58,14 +58,15 @@ class AnthropicClient:
         self._api_key = api_key
         self._base_url = _private_base_url(base_url)
         self._transport = transport
-        self._max_tokens = max_tokens
+        self.max_tokens = max_tokens
         self._effort = effort
 
-    def complete(self, messages: Sequence[Message], tools: Sequence[ToolSpec]) -> Reply:
+    def request_body(self, messages: Sequence[Message], tools: Sequence[ToolSpec]) -> bytes:
+        """The exact body `complete` sends, so a caller can bound its cost before it is sent."""
         system, wire_messages = _wire_messages(messages)
         payload: dict[str, Any] = {
             "model": self._resolved.model,
-            "max_tokens": self._max_tokens,
+            "max_tokens": self.max_tokens,
             "messages": wire_messages,
         }
         if system:
@@ -82,6 +83,10 @@ class AnthropicClient:
                 for tool in tools
             ]
             payload["tool_choice"] = {"type": "auto"}
+        return json.dumps(payload).encode("utf-8")
+
+    def complete(self, messages: Sequence[Message], tools: Sequence[ToolSpec]) -> Reply:
+        body = self.request_body(messages, tools)
         headers = {
             "Content-Type": "application/json",
             "x-api-key": self._api_key,
@@ -90,7 +95,7 @@ class AnthropicClient:
         raw = send(
             f"{self._base_url}/v1/messages",
             headers,
-            json.dumps(payload).encode("utf-8"),
+            body,
             float(self._resolved.profile.timeout_s),
             self._transport,
         )
