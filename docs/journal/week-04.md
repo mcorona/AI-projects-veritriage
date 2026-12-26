@@ -269,3 +269,57 @@ held-out cases?
 Should the sandbox base image move to GitHub Packages under the same digest? `public.ecr.aws`
 answered `Data limit exceeded` in two CI runs on December 23 and in one on December 24. A copy would
 avoid that limit, but publishing it needs the author's approval and a new ADR.
+
+## December 26, 2026
+
+### Done
+
+- Added a spending guard for paid calls in
+  [PR #49](https://github.com/mcorona/AI-projects-veritriage/pull/49). It records the most a call
+  can cost before sending it, and refuses the call if that amount could pass the cap. Claude Code
+  built it at the author's request.
+- The author chose four models for the Week 5 comparison: Qwen4 35B A3B, Claude Haiku 5.5, DeepSeek
+  Flash, and Claude Opus 5.6. [ADR-011](../adr/ADR-011-week-5-models.md) first recorded three models
+  in [PR #50](https://github.com/mcorona/AI-projects-veritriage/pull/50) and then these four in
+  [PR #51](https://github.com/mcorona/AI-projects-veritriage/pull/51). No result existed when the
+  list changed.
+- Prepared the adapters and the guard for those models in
+  [PR #52](https://github.com/mcorona/AI-projects-veritriage/pull/52). The agent loop now sends each
+  provider's reasoning back unchanged and keeps it out of the trace. The project's Anthropic key has
+  its own variable, `VERITRIAGE_ANTHROPIC_API_KEY`, because Claude Code reads `ANTHROPIC_API_KEY`.
+- Added the first [judge prompt](../../evals/judge/prompt.md) in
+  [PR #53](https://github.com/mcorona/AI-projects-veritriage/pull/53). Claude Code wrote the draft;
+  the author reviewed it and kept its strict rule, which gives a 0 for one false or invented claim.
+- Moved the sandbox base image to a public copy in GitHub Packages, under the same digest, in
+  [PR #54](https://github.com/mcorona/AI-projects-veritriage/pull/54) and
+  [ADR-012](../adr/ADR-012-sandbox-base-copy.md). This answers the open question of December 24.
+- Merged these six pull requests after their six required checks passed. The project called no model
+  and incurred no model cost.
+
+### Did not work, and why
+
+- The first version of the spending guard could pass its cap through threads, a forked process, a
+  replaced ledger, or repeated calls after a bill above the estimate. An independent review found
+  these cases before the merge, and each fix has a test that failed first.
+- An independent review of PR #52 found two problems on the DeepSeek path: a malformed key could
+  appear in an exception, and the price did not depend on the address that received the call. Both
+  were fixed before the merge. The fixes did not get a second independent review.
+- The adapters are still tested only with scripted replies. No real API has accepted their requests.
+- `evals` failed three times in a row on PR #52, in run
+  [52007840831](https://github.com/mcorona/AI-projects-veritriage/actions/runs/52007840831), because
+  `public.ecr.aws` answered `Data limit exceeded`. The fourth attempt passed with no code change.
+  The `evals` job on `main` then failed for the same reason at `3d7395a`, in run
+  [52013317400](https://github.com/mcorona/AI-projects-veritriage/actions/runs/52013317400), before
+  PR #54 was merged.
+- `make evals` fails on the author's Mac with `failed required scan` for `w4-030`, `w4-031`,
+  `w4-032`, `w4-035`, `w4-049`, and `w4-050`. The previous image and the image built from the copy
+  fail in the same six cases. A separate scan of a small npm lockfile was killed for lack of memory
+  at the sandbox's 512 MB limit, and it finished at 2 GB. The same evaluation passes in CI.
+- The guard refuses Qwen, because its exact name and price on the OmniRoute gateway are not known.
+
+### Open question
+
+Is the sandbox's 512 MB memory limit too low for the npm vulnerability database? It is on the
+author's Mac. CI passes, but its margin has not been measured, and some earlier `failed required
+scan` results in CI were also npm cases. Raising the limit changes an isolation control, so it needs
+a measurement and an ADR first.
