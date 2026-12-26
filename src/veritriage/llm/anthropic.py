@@ -14,7 +14,15 @@ from collections.abc import Sequence
 from typing import Any
 from urllib.parse import urlsplit
 
-from veritriage.llm.client import Message, ModelError, Reply, ToolCall, ToolSpec, Usage
+from veritriage.llm.client import (
+    Message,
+    ModelError,
+    Reply,
+    ToolCall,
+    ToolSpec,
+    Usage,
+    text_or_none,
+)
 from veritriage.llm.profiles import ResolvedProfile
 from veritriage.llm.transport import Transport, default_transport, send, validate_base_url
 
@@ -126,6 +134,8 @@ def _wire_messages(messages: Sequence[Message]) -> tuple[str, list[dict[str, Any
 
 
 def _assistant_content(message: Message) -> list[dict[str, Any]] | str:
+    if message.reasoning is not None:  # the whole earlier reply, thinking included, as it came
+        return _decoded(message.reasoning, list)
     blocks: list[dict[str, Any]] = []
     if message.content:
         blocks.append({"type": "text", "text": message.content})
@@ -167,19 +177,27 @@ def _append_tool_result(wire: list[dict[str, Any]], message: Message) -> None:
 
 
 def _parse(raw: bytes) -> Reply:
-    try:
-        body = _typed(json.loads(raw), dict)
-    except (ValueError, RecursionError):
-        raise _shape_error() from None
+    body = _decoded(raw, dict)
     _require_finished(body.get("stop_reason"))
     usage = _usage(_typed(body.get("usage"), dict))
-    text, calls = _read_content(_typed(body.get("content"), list))
+    content = _typed(body.get("content"), list)
+    text, calls = _read_content(content)
+    has_thinking = any(block["type"] in THINKING for block in content)
     return Reply(
         text=text,
         tool_calls=calls,
         total_tokens=usage.input_tokens + usage.output_tokens,
         usage=usage,
+        reasoning=json.dumps(content) if has_thinking else None,
+        model=text_or_none(body.get("model")),
     )
+
+
+def _decoded[T](raw: bytes | str, kind: type[T]) -> T:
+    try:
+        return _typed(json.loads(raw), kind)
+    except (ValueError, RecursionError):
+        raise _shape_error() from None
 
 
 def _shape_error() -> ModelError:
@@ -220,9 +238,6 @@ def _read_content(content: list[Any]) -> tuple[str, tuple[ToolCall, ...]]:
     kinds = [block.get("type") for block in blocks]
     if any(kind not in ("text", "tool_use", *THINKING) for kind in kinds):
         raise _shape_error()
-    if "tool_use" in kinds and any(kind in THINKING for kind in kinds):
-        # The API needs these blocks back unchanged next turn, and `Message` cannot hold them.
-        raise ModelError("tool calls with thinking blocks are not supported yet")
     texts = [_typed(block.get("text"), str) for block in blocks if block["type"] == "text"]
     calls = [_reply_tool_call(block) for block in blocks if block["type"] == "tool_use"]
     return "".join(texts), tuple(calls)

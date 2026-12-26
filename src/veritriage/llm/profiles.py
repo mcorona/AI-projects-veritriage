@@ -1,8 +1,8 @@
 """Model profiles: which model a run uses, where it lives, and what data it may see.
 
-Profiles are declared in `config/models.yaml`; addresses, model names and keys come from the
-environment at the moment a profile is resolved, never from a file. A resolved profile never shows
-its key in `repr`, logs or traces.
+Profiles are declared in `config/models.yaml`. Keys come from the environment at the moment a
+profile is resolved, never from a file; an address or a model name comes from either one. A resolved
+profile never shows its key in `repr`, logs or traces.
 """
 
 from __future__ import annotations
@@ -28,10 +28,13 @@ class Profile:
     name: str
     description: str
     kind: str
-    model_env: str
     data_policy: str
     max_concurrency: int
     timeout_s: int
+    model: str | None = None
+    model_env: str | None = None
+    paid: bool = False
+    base_url: str | None = None
     base_url_env: str | None = None
     api_key_env: str | None = None
     region_env: str | None = None
@@ -64,20 +67,32 @@ def load_profiles(path: Path | str = DEFAULT_PATH) -> dict[str, Profile]:
             profile = Profile(name=name, **spec)
         except TypeError as err:
             raise ProfileError(f"profile {name!r}: {err}") from None
-        if profile.kind not in KINDS:
-            raise ProfileError(f"profile {name!r}: kind must be one of {KINDS}")
-        if profile.data_policy not in DATA_POLICIES:
-            raise ProfileError(f"profile {name!r}: data_policy must be one of {DATA_POLICIES}")
-        if profile.kind == "openai_compat" and not profile.base_url_env:
-            raise ProfileError(f"profile {name!r}: an openai_compat profile needs base_url_env")
-        if profile.kind == "bedrock_converse" and not profile.region_env:
-            raise ProfileError(f"profile {name!r}: a bedrock_converse profile needs region_env")
-        if profile.max_concurrency < 1 or profile.timeout_s < 1:
-            raise ProfileError(f"profile {name!r}: max_concurrency and timeout_s must be positive")
+        for is_valid, rule in _rules(profile):
+            if not is_valid:
+                raise ProfileError(f"profile {name!r}: {rule}")
         profiles[name] = profile
     if not profiles:
         raise ProfileError("no profiles defined")
     return profiles
+
+
+def _rules(profile: Profile) -> tuple[tuple[bool, str], ...]:
+    """Each rule a declared profile must meet, with the message that explains it."""
+    has_one_address = bool(profile.base_url) != bool(profile.base_url_env)
+    return (
+        (profile.kind in KINDS, f"kind must be one of {KINDS}"),
+        (profile.data_policy in DATA_POLICIES, f"data_policy must be one of {DATA_POLICIES}"),
+        (bool(profile.model) != bool(profile.model_env), "give either model or model_env"),
+        (
+            profile.kind != "openai_compat" or has_one_address,
+            "an openai_compat profile needs either base_url or base_url_env",
+        ),
+        (
+            profile.kind != "bedrock_converse" or bool(profile.region_env),
+            "a bedrock_converse profile needs region_env",
+        ),
+        (min(profile.max_concurrency, profile.timeout_s) > 0, "limits must be positive"),
+    )
 
 
 def resolve(
@@ -98,20 +113,22 @@ def resolve(
             "choose a local profile for real code"
         )
 
-    def required(var: str | None) -> str | None:
-        if var is None:
-            return None
-        value = env.get(var, "").strip()
-        if not value:
-            raise ProfileError(f"profile {profile.name!r}: set {var} (see .env.example)")
-        return value
-
     return ResolvedProfile(
         profile=profile,
-        model=required(profile.model_env) or "",
-        base_url=required(profile.base_url_env),
-        api_key=required(profile.api_key_env),
-        region=required(profile.region_env),
+        model=profile.model or _setting(profile, env, profile.model_env),
+        base_url=profile.base_url or _setting(profile, env, profile.base_url_env),
+        api_key=_setting(profile, env, profile.api_key_env),
+        region=_setting(profile, env, profile.region_env),
         # Empty means the default credential chain (for example, a role in AWS).
         aws_profile=env.get(profile.aws_profile_env or "", "").strip() or None,
     )
+
+
+def _setting(profile: Profile, env: Mapping[str, str], var: str | None) -> str | None:
+    """Read a variable the profile declares; a declared one must be set."""
+    if var is None:
+        return None
+    value = env.get(var, "").strip()
+    if not value:
+        raise ProfileError(f"profile {profile.name!r}: set {var} (see .env.example)")
+    return value

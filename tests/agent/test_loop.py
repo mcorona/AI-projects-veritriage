@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import dataclasses
 from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
@@ -70,6 +71,30 @@ def run_loop(
     with TraceWriter(directory) as trace:
         result = run_agent(client, tools, "Review this repository.", budget, trace)
     return result, trace.path
+
+
+def test_reasoning_goes_back_to_the_model_but_never_into_the_trace(tmp_path):
+    tool, _ = read_tool()
+    asks = dataclasses.replace(
+        call("read_file", '{"path": "a.py"}'), reasoning="private thoughts", model="m-1"
+    )
+    client = ScriptedClient([asks, answer("done")])
+
+    _, path = run_loop(client, [tool], Budget(max_steps=2, max_tokens=100), tmp_path)
+
+    assert client.seen[1][2].reasoning == "private thoughts"
+    assert "private thoughts" not in path.read_text(encoding="utf-8")
+    calls = [event.payload for event in read_trace(path) if event.kind == "model_call"]
+    assert [payload["model"] for payload in calls] == ["m-1", None]
+
+
+def test_a_long_model_name_is_cut_in_the_trace(tmp_path):
+    client = ScriptedClient([dataclasses.replace(answer("done"), model="m" * 5_000)])
+
+    _, path = run_loop(client, [], Budget(max_steps=1, max_tokens=100), tmp_path)
+
+    [payload] = [event.payload for event in read_trace(path) if event.kind == "model_call"]
+    assert payload["model"] == "m" * 200
 
 
 def tool_messages(conversation: Sequence[Message]) -> list[Message]:

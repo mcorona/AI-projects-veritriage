@@ -7,7 +7,7 @@ provider adds one adapter and changes nothing in the agent. See ADR-003.
 from __future__ import annotations
 
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any, Literal, Protocol
 
 
@@ -38,12 +38,16 @@ class ToolCall:
 
 @dataclass(frozen=True)
 class Message:
-    """One entry of the conversation. Instructions and untrusted content use separate roles."""
+    """One entry of the conversation. Instructions and untrusted content use separate roles.
+
+    `reasoning` is `Reply.reasoning`, handed back to the provider that wrote it.
+    """
 
     role: Literal["system", "user", "assistant", "tool"]
     content: str
     tool_calls: tuple[ToolCall, ...] = ()
     tool_call_id: str | None = None
+    reasoning: str | None = field(default=None, repr=False)
 
 
 @dataclass(frozen=True)
@@ -59,12 +63,21 @@ class Reply:
     """What the model returned: its text, the tool calls it asked for, and the tokens it used.
 
     `usage` is None when the adapter cannot split the total, so an unknown cost never reads as zero.
+    `reasoning` is opaque: some providers refuse the next turn unless it comes back unchanged. It is
+    not part of the answer and never enters a trace. `model` is the name the provider reported.
     """
 
     text: str
     tool_calls: tuple[ToolCall, ...]
     total_tokens: int
     usage: Usage | None = None
+    reasoning: str | None = field(default=None, repr=False)
+    model: str | None = None
+
+
+def text_or_none(value: Any) -> str | None:
+    """An optional reply field: anything but a string counts as absent."""
+    return value if isinstance(value, str) else None
 
 
 class ChatClient(Protocol):
