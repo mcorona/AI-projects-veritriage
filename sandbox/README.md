@@ -50,9 +50,10 @@ rule id keeps its directory as a prefix, as Semgrep does, and a duplicate id fai
 
 ## Updating the base image
 
-The base image is pinned by digest ([ADR-005](../docs/adr/ADR-005-sandbox-base-image.md)), so
-security patches in Debian or Python arrive only when the digest is bumped. Review it at least at
-every phase release:
+The base image is pinned by digest ([ADR-005](../docs/adr/ADR-005-sandbox-base-image.md)) and pulled
+from a copy in GitHub Packages ([ADR-012](../docs/adr/ADR-012-sandbox-base-copy.md)). Security
+patches in Debian or Python arrive only when the digest is bumped, and nothing announces a new one.
+Review it at least at every phase release:
 
 ```bash
 docker buildx imagetools inspect public.ecr.aws/docker/library/python:3.12-slim-bookworm | grep '^Digest'
@@ -60,8 +61,18 @@ docker buildx imagetools inspect docker.io/library/python:3.12-slim-bookworm | g
 ```
 
 The two digests must match; if they differ, the mirror is not serving the official image, so stop
-and investigate. Then put the new digest in the `FROM` line and run `make sandbox-build` and
-`make sandbox-check`.
+and investigate. Then copy the image, which needs a `docker login ghcr.io` with permission to write
+packages, and check that the copy has the same digest:
+
+```bash
+DIGEST=sha256:<the new digest>
+COPY=ghcr.io/mcorona/veritriage-sandbox-base
+docker buildx imagetools create --tag "$COPY:3.12-slim-bookworm" \
+  "docker.io/library/python@$DIGEST"
+docker buildx imagetools inspect "$COPY:3.12-slim-bookworm" | grep '^Digest'
+```
+
+Put the new digest in the `FROM` line and run `make sandbox-build` and `make sandbox-check`.
 
 ## Limitations
 
