@@ -56,7 +56,7 @@ class Price:
 # Read on 2026-12-23 from https://platform.claude.com/docs/en/about-claude/pricing and on 2026-12-26
 # from https://api-docs.deepseek.com/quick_start/pricing. Check both pages before each paid run.
 # DeepSeek is counted at its peak price without the cache discount, so its real bill can be lower.
-# Qwen has no entry: its price on the gateway is not known yet (ADR-011).
+# Qwen has no entry: it runs on the author's machine, so there is no bill to cap (ADR-011).
 PRICES = {
     "claude-sonnet-5-6": Price(input=Decimal(2), output=Decimal(10)),
     "claude-opus-5-6": Price(input=Decimal(4), output=Decimal(20)),

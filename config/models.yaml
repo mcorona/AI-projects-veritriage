@@ -113,12 +113,14 @@ profiles:
     max_concurrency: 2
     timeout_s: 300
 
+  # The combo misAIPower lists this same model last. It is requested by its own name because the combo
+  # can answer with any of its models. LM Studio serves it on the author's machine, so it is not paid.
   qwen:
-    description: Qwen4 35B A3B through the local OmniRoute gateway, by its own name and not the combo
+    description: Qwen4 35B A3B served by LM Studio on this machine, through the local OmniRoute gateway
     kind: openai_compat
     base_url_env: OMNIROUTE_BASE_URL
     api_key_env: OMNIROUTE_API_KEY
-    model_env: QWEN_MODEL
+    model: lm-studio/qwen/qwen4-35b-a3b
     data_policy: synthetic-only
     max_concurrency: 1
-    timeout_s: 300
+    timeout_s: 900
