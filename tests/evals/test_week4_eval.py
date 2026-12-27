@@ -15,6 +15,7 @@ import pytest
 from veritriage.agent.mcp_tools import open_scan_tools
 from veritriage.llm.client import Message, ToolSpec
 from veritriage.mcp.server import SCAN_TOOLS
+from veritriage.routing import route_check
 from veritriage.tools.sandbox import Outcome
 from veritriage.trace import read_trace
 
@@ -242,6 +243,26 @@ def copy_label(case_id: str, destination: Path) -> None:
 
 
 TARGETS = {"recall_min": 0.80, "false_alarm_max": 0.10}
+
+
+# --- The routing check of ADR-013, through the real loop and server ------------------------
+
+
+def test_the_routing_check_follows_every_complete_answer(evals, grader, lab, tmp_path):
+    runner = LabelRunner(lab, LABELS)
+
+    for case_id, label in LABELS.items():
+        run = evals.exercise_case(
+            case_id,
+            fixture_script=lab,
+            grader=grader,
+            open_tools=lambda root: open_scan_tools(root, runner),
+            trace_dir=tmp_path,
+        )
+        assert route_check(run.answer, run.events, run.offered_tools).accepted, case_id
+
+        silent = route_check("[]", run.events, run.offered_tools)
+        assert silent.accepted == (label["kind"] == "clean"), case_id
 
 
 # --- The scripted client ------------------------------------------------------------------
