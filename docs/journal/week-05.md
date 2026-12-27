@@ -32,9 +32,15 @@
 - ADR-013 said that "every required scan" must run without saying which ones. A real run has no label
   that answers it. The record now requires the three scanners on the whole repository.
 
+- On December 26, `make evals` failed on the author's Mac. osv-scanner needs about 570 MB to read the
+  npm database, and the sandbox allows 512 MB, so the scan depends on the free swap of the host.
+  Today the same image passed `make evals`, with swap available. The image now sets
+  `GOMEMLIMIT=400MiB`, which keeps the scan below the limit without raising it. A new test runs the
+  scan without swap: it failed on the previous image and passes on the new one. The measurements are
+  in [ADR-006](../adr/ADR-006-trusted-scanner-configuration.md).
+
 ### Open question
 
-How much memory does osv-scanner need to read the npm database? On the author's Mac it goes past the
-sandbox's 512 MB limit. The routing rule requires that scan, so the npm cases would end in human
-review for every model that runs there, whatever the model answers. The limit has to be measured and
-decided in an ADR before the four models run.
+What should the Week 5 task prompt say? It must ask for the three scans on the whole repository and
+for a `rationale` on each finding, and it must be the same for the four models. The author writes it
+before the first run.

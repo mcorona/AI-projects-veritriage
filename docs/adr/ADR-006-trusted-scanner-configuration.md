@@ -97,6 +97,24 @@ name. If the removal fails, the error says so. The isolation flags and the memor
 change. A scan that really hangs still fails, 40 seconds later than before, plus up to 10 seconds to
 remove its container.
 
+**Amendment, 2026-12-27.** The image sets `GOMEMLIMIT=400MiB`, a soft limit that makes Go programs
+free memory earlier. The 512 MB limit of `sandbox/run.sh` does not change. The author approved it
+after these measurements, taken on an Apple silicon Mac with one npm package, one CPU, and no swap:
+
+| Container memory | `GOMEMLIMIT` | Runs | Completed | Highest peak |
+|---|---|---:|---:|---:|
+| 512 MB | not set | 5 | 0 | 512 MB, then killed |
+| 640 MB, 768 MB, and 1 GB | not set | 15 | 15 | 573 MB |
+| 512 MB | 450 MiB | 3 | 3 | 436 MB |
+| 512 MB | 400 MiB | 3 | 3 | 387 MB |
+| 512 MB | 300 MiB | 3 | 3 | 299 MB, in twice the time |
+
+`sandbox/run.sh` does not limit swap, so a scan above 512 MB passed when the host had free swap and
+was killed when it did not. Swap may also explain the slow scans in CI described above, but no
+measurement from those runs shows it. Raising the limit was not chosen, because the scan fits
+without it. The npm database grows over time, so `tests/sandbox/test_scan_memory.py` repeats the scan
+with no swap in the `sandbox` CI job.
+
 ## Decision 4: the risks this ADR leaves open
 
 - **gitleaks' default allowlist.** `useDefault` inherits it, so some paths, such as
