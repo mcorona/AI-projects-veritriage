@@ -33,7 +33,6 @@ def profile(name: str = "anthropic", **changes: str) -> ResolvedProfile:
         "DEEPSEEK_API_KEY": KEY,
         "OMNIROUTE_API_KEY": KEY,
         "OMNIROUTE_BASE_URL": "http://localhost:20128/v1",
-        "QWEN_MODEL": "qwen/example",
         **changes,
     }
     return resolve(load_profiles()[name], env=env, synthetic_target=True)
@@ -227,7 +226,7 @@ def test_a_model_without_a_known_price_is_refused(tmp_path, model):
             pass
 
 
-def test_qwen_is_refused_until_its_price_on_the_gateway_is_known(tmp_path):
+def test_the_local_qwen_never_enters_the_ledger_of_paid_calls(tmp_path):
     with pytest.raises(BudgetError, match="no price"):
         with open_paid_client(profile("qwen"), tmp_path / "spend", CAP):
             pass

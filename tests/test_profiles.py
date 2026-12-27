@@ -12,7 +12,6 @@ ENV = {
     "OMNIROUTE_MODEL": "combo/example",
     "DEEPSEEK_MODEL": "deepseek/example",
     "DEEPSEEK_API_KEY": "placeholder-key-value",
-    "QWEN_MODEL": "qwen/example",
     "VERITRIAGE_ANTHROPIC_API_KEY": "placeholder-key-value",
     "MISAIPOWER_MODEL": "misAIPower",
     "BEDROCK_MODEL": "us.anthropic.example",
@@ -68,10 +67,12 @@ def test_every_profile_resolves_from_the_environment_alone(profiles):
         ("claude-haiku", "claude-haiku-5-5"),
         ("claude-opus", "claude-opus-5-6"),
         ("deepseek-flash", "deepseek-flash"),
+        ("qwen", "lm-studio/qwen/qwen4-35b-a3b"),
     ],
 )
 def test_the_environment_cannot_change_the_model_of_a_measured_profile(profiles, name, model):
-    hostile = {**ENV, "ANTHROPIC_MODEL": "misAIPower", "DEEPSEEK_MODEL": "other"}
+    others = ("ANTHROPIC_MODEL", "DEEPSEEK_MODEL", "QWEN_MODEL")
+    hostile = {**ENV, **dict.fromkeys(others, "misAIPower")}
 
     assert resolve(profiles[name], hostile, synthetic_target=True).model == model
 
