@@ -38,9 +38,11 @@ trace, so a program can compare them with the model's answer.
 The check uses only the run itself, never a label. It passes when all of these are true:
 
 - The run finished, and its answer is a valid JSON array.
-- Every required scan ran and returned a complete report.
-- The findings in the answer are exactly the findings in those reports. An omitted finding fails the
-  check, and so does an invented one.
+- Each of the three scanners completed a scan of the whole repository. A real run has no label that
+  says which scanner matters, so none can be skipped. When osv-scanner reports that there is no
+  lockfile, it has nothing to read and its scan counts as complete.
+- The findings in the answer are exactly the findings that the scanners showed during the run, also in
+  a partial scan. An omitted finding fails the check, and so does an invented one.
 
 ### What VeriTriage may say
 
@@ -74,13 +76,23 @@ cost as an estimate.
   human review.
 - ADR-008 D3 does not change. It still selects one model for the Phase 1 targets. A route combines
   two models, so its result is never used to meet those targets.
-- The check needs code and tests before the rule can run. They are not written yet.
+- The check is `route_check` in `src/veritriage/routing.py`. The code that calls the two models in
+  order is not written yet.
+- The task prompt of Week 5 must ask for the three scans. A model that is not told to run them would
+  fail the check on every case.
 
 ## Limits
 
 - **The check does not find what the scanners miss.** If no scanner reports a vulnerability, both
   models can pass the check without it.
 - **The check does not judge the scanners.** A false alarm from a scanner passes too.
+- **A long report always ends in human review.** The trace keeps 4,000 characters of each result, so a
+  longer report is not complete. A scan with many findings reaches that limit, and Opus is paid
+  before the case is sent to a person.
+- **The scanned repository can force human review.** A `.gitleaksignore` file at its root makes the
+  gitleaks scan incomplete. That is the safe side, but it costs a call to Opus.
+- The check compares only the fields that identify a finding. Any other text in an answer, such as a
+  `rationale`, is unverified.
 - Listing the findings is a task that a program could do alone. The check says nothing about the
   quality of a `rationale`; the judge of ADR-010 covers that part.
 - Each model runs once. A small difference between two routes can be chance, so the rule chooses a

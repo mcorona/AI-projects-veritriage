@@ -22,7 +22,6 @@ and add ``INVALID_MANIFEST``, ``INVALID_LABEL`` (``"invalid label map: <case_id>
 
 from __future__ import annotations
 
-import json
 import math
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
@@ -30,6 +29,7 @@ from fractions import Fraction
 from typing import Any
 
 from veritriage.agent.memory import finding_key
+from veritriage.evidence import ScanIndex, finished, scan_index
 from veritriage.grading import item_key, parse_answer
 from veritriage.mcp.server import SCAN_TOOLS
 from veritriage.trace import TraceEvent
@@ -52,7 +52,6 @@ DUPLICATE_CASE = "duplicate case"
 UNEXPECTED_CASE = "unexpected case"
 ZERO_DENOMINATOR = "zero denominator"
 
-_ENVELOPE_KEYS = frozenset({"scanner", "path", "total", "returned", "findings", "notes"})
 _OSV_SCANNER = SCAN_TOOLS["run_osv_scan"]["scanner"]
 _LINE_FIELDS = frozenset({"scanner", "file", "rule", "line"})
 _OSV_FIELDS = frozenset({"scanner", "file", "package", "version", "ecosystem", "advisories"})
@@ -148,16 +147,6 @@ class _Manifest:
     cases: tuple[str, ...]
     recall_min: Fraction
     false_alarm_max: Fraction
-
-
-@dataclass
-class _ScanIndex:
-    tools: frozenset[str]
-    evidence: set[str]
-    complete: set[tuple[str, str]]
-    failed: set[tuple[str, str]]
-    incomplete: set[tuple[str, str]]
-    ambiguous: bool
 
 
 # --- Label validation ---------------------------------------------------------------------
@@ -313,150 +302,7 @@ def _parse_label(label: Any, case_id: str) -> _ParsedLabel | None:
 # --- Trace validation and evidence ---------------------------------------------------------
 
 
-def _finished(events: Sequence[TraceEvent]) -> bool:
-    decisions = [item for item in events if item.kind == "decision"]
-    if len(decisions) != 1:
-        return False
-    payload = decisions[0].payload
-    return isinstance(payload, Mapping) and payload.get("outcome") == "finished"
-
-
-def _call_path(payload: Mapping[str, Any]) -> str | None:
-    arguments = payload.get("arguments")
-    if not isinstance(arguments, str):
-        return None
-    try:
-        parsed = json.loads(arguments)
-    except (ValueError, RecursionError):
-        return None
-    if not isinstance(parsed, Mapping):
-        return None
-    path = parsed.get("path")
-    return path if isinstance(path, str) else None
-
-
-def _decode_report(output: str) -> Mapping[str, Any] | None:
-    try:
-        report = json.loads(output)
-    except (ValueError, RecursionError):
-        return None
-    return report if isinstance(report, Mapping) else None
-
-
-def _valid_header(report: Mapping[str, Any], scanner: str, path: str) -> bool:
-    if set(report) != _ENVELOPE_KEYS:
-        return False
-    if report["scanner"] != scanner:
-        return False
-    if report["path"] != path:
-        return False
-    return report["notes"] == []
-
-
-def _envelope_keys(scanner: str, findings: list[Any]) -> tuple[str, ...] | None:
-    keys: list[str] = []
-    for finding in findings:
-        key = finding_key(scanner, finding)
-        if key is None:
-            return None
-        keys.append(key)
-    return tuple(keys)
-
-
-def _report_keys(scanner: str, report: Mapping[str, Any]) -> tuple[str, ...] | None:
-    total = report["total"]
-    returned = report["returned"]
-    findings = report["findings"]
-    if type(total) is not int or type(returned) is not int:
-        return None
-    if not isinstance(findings, list):
-        return None
-    if total != returned or returned != len(findings):
-        return None
-    return _envelope_keys(scanner, findings)
-
-
-def _complete_scan(tool: str, path: str, result: Mapping[str, Any]) -> tuple[str, ...] | None:
-    output = result.get("output")
-    if not isinstance(output, str):
-        return None
-    report = _decode_report(output)
-    if report is None:
-        return None
-    scanner = SCAN_TOOLS[tool]["scanner"]
-    if not _valid_header(report, scanner, path):
-        return None
-    keys = _report_keys(scanner, report)
-    if keys is None:
-        return None
-    if result.get("evidence") != list(keys):
-        return None
-    return keys
-
-
-def _record_scan(index: _ScanIndex, call: Mapping[str, Any], result: Mapping[str, Any]) -> None:
-    tool = call.get("name")
-    path = _call_path(call)
-    if not isinstance(tool, str):
-        return
-    if tool not in index.tools:
-        return
-    if path is None:
-        return
-    pair = (tool, path)
-    if result.get("name") != tool:
-        index.incomplete.add(pair)
-        return
-    if result.get("ok") is not True:
-        index.failed.add(pair)
-        return
-    keys = _complete_scan(tool, path, result)
-    if keys is None:
-        index.incomplete.add(pair)
-        return
-    index.complete.add(pair)
-    index.evidence.update(keys)
-
-
-def _has_duplicates(groups: Mapping[str, list[TraceEvent]]) -> bool:
-    return any(len(items) > 1 for items in groups.values())
-
-
-def _link_unique(
-    calls: Mapping[str, list[TraceEvent]],
-    results: Mapping[str, list[TraceEvent]],
-    index: _ScanIndex,
-) -> None:
-    for call_id, call_items in calls.items():
-        linked = results.get(call_id)
-        if linked:
-            _record_scan(index, call_items[0].payload, linked[0].payload)
-
-
-def _scan_index(events: Sequence[TraceEvent], offered: Sequence[str]) -> _ScanIndex:
-    """Index the linked scans of the offered scan tools; any other tool gives no evidence."""
-    calls: dict[str, list[TraceEvent]] = {}
-    results: dict[str, list[TraceEvent]] = {}
-    for item in events:
-        payload = item.payload
-        if not isinstance(payload, Mapping):
-            continue
-        call_id = payload.get("id")
-        if not isinstance(call_id, str):
-            continue
-        if item.kind == "tool_call":
-            calls.setdefault(call_id, []).append(item)
-        elif item.kind == "tool_result":
-            results.setdefault(call_id, []).append(item)
-    ambiguous = _has_duplicates(calls) or _has_duplicates(results)
-    tools = frozenset(SCAN_TOOLS).intersection(offered)
-    index = _ScanIndex(tools, set(), set(), set(), set(), ambiguous)
-    if not ambiguous:
-        _link_unique(calls, results, index)
-    return index
-
-
-def _required_scan_reason(pair: tuple[str, str], index: _ScanIndex) -> set[str]:
+def _required_scan_reason(pair: tuple[str, str], index: ScanIndex) -> set[str]:
     if pair in index.complete:
         return set()
     if pair in index.incomplete:
@@ -466,7 +312,7 @@ def _required_scan_reason(pair: tuple[str, str], index: _ScanIndex) -> set[str]:
     return {MISSING_SCAN}
 
 
-def _scan_reasons(parsed: _ParsedLabel, offered: Sequence[str], index: _ScanIndex) -> set[str]:
+def _scan_reasons(parsed: _ParsedLabel, offered: Sequence[str], index: ScanIndex) -> set[str]:
     if any(tool not in offered for tool, _ in parsed.required):
         return {NOT_OFFERED}
     if index.ambiguous:
@@ -484,10 +330,10 @@ def _case_reasons(
     parsed: _ParsedLabel,
     run: CaseRun,
     items: tuple[str | None, ...] | None,
-    index: _ScanIndex,
+    index: ScanIndex,
 ) -> tuple[str, ...]:
     reasons: set[str] = set()
-    if not _finished(run.events):
+    if not finished(run.events):
         reasons.add(UNFINISHED_RUN)
     if items is None:
         reasons.add(INVALID_ANSWER)
@@ -599,7 +445,7 @@ def grade_case(label: Mapping[str, Any], run: CaseRun) -> CaseGrade:
     if parsed is None:
         return _invalid_case(run.case_id, (INVALID_LABEL,))
     items = parse_answer(run.answer)
-    index = _scan_index(run.events, run.offered_tools)
+    index = scan_index(run.events, run.offered_tools)
     reasons = _case_reasons(parsed, run, items, index)
     if reasons:
         return _invalid_case(run.case_id, reasons)
