@@ -81,4 +81,6 @@ Put the new digest in the `FROM` line and run `make sandbox-build` and `make san
 - The vendored Semgrep rules cover Python, generic and YAML rules. Other language rules can be
   vendored the same way when the evals need them.
 - The sandbox gives a scan 512 MB of memory and one CPU. Large repositories may need more; if an
-  eval needs it, the limit moves with an ADR, not silently.
+  eval needs it, the limit moves with an ADR, not silently. `GOMEMLIMIT=400MiB` keeps osv-scanner
+  below that limit while it reads the npm database (ADR-006). The database grows, so the margin
+  shrinks; `tests/sandbox/test_scan_memory.py` fails when it is gone.

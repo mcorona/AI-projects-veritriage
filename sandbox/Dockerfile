@@ -87,6 +87,10 @@ COPY --chown=root:root --chmod=0555 check.py /opt/veritriage/check.py
 # Keep the trusted gitleaks configuration outside the repository mount (ADR-006).
 COPY --chown=root:root --chmod=0444 gitleaks.toml /opt/veritriage/gitleaks.toml
 
+# osv-scanner and gitleaks are Go programs. This soft limit makes Go free memory before it reaches
+# the 512 MB of sandbox/run.sh. Without it, osv-scanner needs about 570 MB for the npm database.
+ENV GOMEMLIMIT=400MiB
+
 WORKDIR /workspace
 USER 10001:10001
 
