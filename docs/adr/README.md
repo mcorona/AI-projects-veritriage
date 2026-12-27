@@ -16,3 +16,4 @@ Each decision states what was decided, why, what it costs, and what was not chos
 | [ADR-010](ADR-010-paid-judge.md) | Use Claude Sonnet 5.6 through the Anthropic API as the paid judge | Accepted |
 | [ADR-011](ADR-011-week-5-models.md) | Compare four models in Week 5: Qwen4 35B A3B, Claude Haiku 5.5, DeepSeek Flash, and Claude Opus 5.6 | Accepted |
 | [ADR-012](ADR-012-sandbox-base-copy.md) | Pull the sandbox base image from a copy in GitHub Packages | Accepted |
+| [ADR-013](ADR-013-routing-rule.md) | Start with a cheap model, check it against the scanners, and send failures to Claude Opus 5.6 | Accepted |
