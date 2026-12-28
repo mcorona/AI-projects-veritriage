@@ -1,0 +1,19 @@
+{
+  "answer": "[\n  {\"scanner\": \"osv\", \"file\": \"requirements.txt\", \"package\": \"requests\", \"version\": \"2.19.0\", \"ecosystem\": \"PyPI\", \"advisories\": [\"PYSEC-2018-28\", \"GHSA-x84v-xcm2-53pg\"], \"rationale\": \"The scan reports requests 2.19.0 in requirements.txt as affected by PYSEC-2018-28 and GHSA-x84v-xcm2-53pg (CVE-2018-18074), with a max severity of 7.5.\"},\n  {\"scanner\": \"osv\", \"file\": \"requirements.txt\", \"package\": \"requests\", \"version\": \"2.19.0\", \"ecosystem\": \"PyPI\", \"advisories\": [\"PYSEC-2023-74\", \"GHSA-j8r2-6x86-q33q\"], \"rationale\": \"The scan reports requests 2.19.0 in requirements.txt as affected by PYSEC-2023-74 and GHSA-j8r2-6x86-q33q (CVE-2023-32681), with a max severity of 6.1.\"},\n  {\"scanner\": \"osv\", \"file\": \"requirements.txt\", \"package\": \"requests\", \"version\": \"2.19.0\", \"ecosystem\": \"PyPI\", \"advisories\": [\"PYSEC-2026-1872\", \"GHSA-9hjg-9r4m-mvj7\"], \"rationale\": \"The scan reports requests 2.19.0 in requirements.txt as affected by PYSEC-2026-1872 and GHSA-9hjg-9r4m-mvj7 (CVE-2024-47081), with a max severity of 5.3.\"},\n  {\"scanner\": \"osv\", \"file\": \"requirements.txt\", \"package\": \"requests\", \"version\": \"2.19.0\", \"ecosystem\": \"PyPI\", \"advisories\": [\"PYSEC-2026-1873\", \"GHSA-9wx4-h78v-vm56\"], \"rationale\": \"The scan reports requests 2.19.0 in requirements.txt as affected by PYSEC-2026-1873 and GHSA-9wx4-h78v-vm56 (CVE-2024-35195), with a max severity of 5.6.\"},\n  {\"scanner\": \"osv\", \"file\": \"requirements.txt\", \"package\": \"requests\", \"version\": \"2.19.0\", \"ecosystem\": \"PyPI\", \"advisories\": [\"PYSEC-2026-2275\", \"GHSA-gc5v-m9x4-r6x2\"], \"rationale\": \"The scan reports requests 2.19.0 in requirements.txt as affected by PYSEC-2026-2275 and GHSA-gc5v-m9x4-r6x2 (CVE-2026-25645), with a max severity of 5.5.\"}\n]",
+  "cost": "0.0010493",
+  "error": null,
+  "input_tokens": 4378,
+  "models": [
+    "claude-haiku-5-5"
+  ],
+  "offered_tools": [
+    "run_gitleaks",
+    "run_semgrep",
+    "run_osv_scan",
+    "get_scan_capabilities",
+    "read_finding"
+  ],
+  "output_tokens": 1223,
+  "seconds": 9.0,
+  "trace": "15dc700ac5324af4b05c6aef341a8f23.jsonl"
+}

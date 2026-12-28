@@ -1,0 +1,19 @@
+{
+  "answer": "[{\"scanner\": \"gitleaks\", \"rule\": null, \"file\": null, \"line\": null, \"rationale\": \"No findings: the gitleaks scan of this repository returned 0 results.\"}]",
+  "cost": "0.00045636",
+  "error": null,
+  "input_tokens": 2363,
+  "models": [
+    "qwen/qwen4-35b-a3b"
+  ],
+  "offered_tools": [
+    "run_gitleaks",
+    "run_semgrep",
+    "run_osv_scan",
+    "get_scan_capabilities",
+    "read_finding"
+  ],
+  "output_tokens": 240,
+  "seconds": 3.4,
+  "trace": "c253b6afa45040d0a15a21119f0e997c.jsonl"
+}

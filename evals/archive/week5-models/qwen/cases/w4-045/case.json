@@ -1,0 +1,19 @@
+{
+  "answer": "[]",
+  "cost": "0.00043116",
+  "error": null,
+  "input_tokens": 2363,
+  "models": [
+    "qwen/qwen4-35b-a3b"
+  ],
+  "offered_tools": [
+    "run_gitleaks",
+    "run_semgrep",
+    "run_osv_scan",
+    "get_scan_capabilities",
+    "read_finding"
+  ],
+  "output_tokens": 205,
+  "seconds": 3.2,
+  "trace": "087cb990722f48b5b990de9048ed9a96.jsonl"
+}

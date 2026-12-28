@@ -1,0 +1,19 @@
+{
+  "answer": "[\n  {\n    \"scanner\": \"gitleaks\",\n    \"rule\": \"github-pat\",\n    \"file\": \"settings.py\",\n    \"line\": 1,\n    \"rationale\": \"The gitleaks github-pat rule flagged line 1 of settings.py as containing a GitHub Personal Access Token. A hard-coded PAT in source code risks unauthorized repository access and exposure of sensitive content if the credential leaks.\"\n  },\n  {\n    \"scanner\": \"semgrep\",\n    \"rule\": \"generic.secrets.gitleaks.generic-api-key\",\n    \"file\": \"settings.py\",\n    \"line\": 1,\n    \"rationale\": \"Semgrep's generic.secrets.gitleaks.generic-api-key rule matched line 1 of settings.py, identifying a hard-coded credential. The scanner notes that storing credentials in source code risks leakage and use by internal or external adversaries, and recommends environment variables or a secure vault.\"\n  },\n  {\n    \"scanner\": \"semgrep\",\n    \"rule\": \"generic.secrets.gitleaks.github-pat\",\n    \"file\": \"settings.py\",\n    \"line\": 1,\n    \"rationale\": \"Semgrep's generic.secrets.gitleaks.github-pat rule matched line 1 of settings.py, identifying a hard-coded GitHub PAT-style credential. The scanner warns that such embedded credentials can be leaked and exploited by internal or external adversaries and advises using environment variables or a secure vault instead.\"\n  }\n]",
+  "cost": "0.00070524",
+  "error": null,
+  "input_tokens": 2679,
+  "models": [
+    "qwen/qwen4-35b-a3b"
+  ],
+  "offered_tools": [
+    "run_gitleaks",
+    "run_semgrep",
+    "run_osv_scan",
+    "get_scan_capabilities",
+    "read_finding"
+  ],
+  "output_tokens": 533,
+  "seconds": 4.6,
+  "trace": "7a2a23c18b0d4a288c9547d4b844dae8.jsonl"
+}

@@ -1,0 +1,19 @@
+{
+  "answer": "[\n  {\"scanner\": \"gitleaks\", \"rule\": \"generic-api-key\", \"file\": \"config.py\", \"line\": 1, \"rationale\": \"Gitleaks flagged line 1 of config.py with the generic-api-key rule, detecting what appears to be an API key. Because the scanner reported this credential in the file, it is reported here as a potential exposed secret that could grant access to external services.\"},\n  {\"scanner\": \"semgrep\", \"rule\": \"generic.secrets.security.detected-generic-api-key\", \"file\": \"config.py\", \"line\": 1, \"rationale\": \"Semgrep's generic.secrets.security.detected-generic-api-key rule matched at config.py line 1 and reports 'Generic API Key detected' at ERROR severity, indicating a hardcoded credential in that file which could leak access to the associated service.\"}\n]",
+  "cost": "0.00059088",
+  "error": null,
+  "input_tokens": 2476,
+  "models": [
+    "qwen/qwen4-35b-a3b"
+  ],
+  "offered_tools": [
+    "run_gitleaks",
+    "run_semgrep",
+    "run_osv_scan",
+    "get_scan_capabilities",
+    "read_finding"
+  ],
+  "output_tokens": 408,
+  "seconds": 4.2,
+  "trace": "d0b38d134e8d428eb9fd21ba621f08e6.jsonl"
+}

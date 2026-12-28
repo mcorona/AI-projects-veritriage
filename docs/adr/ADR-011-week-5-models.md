@@ -1,7 +1,9 @@
 # ADR-011: Compare four models in Week 5
 
 - **Status:** Accepted by the author on 2026-12-26 and revised the same day, with a $5 spending cap
-  for these runs. Amended on 2026-12-27: Qwen runs on the author's machine. No model has been called.
+  for these runs. Amended on 2026-12-27: Qwen runs on the author's machine. The four models
+  ran on 2026-12-28, and the paid ones cost $1.40 together
+  ([results](../../evals/archive/week5-models/README.md)).
 - **Date:** 2026-12-26
 - **Related:** [ADR-002](ADR-002-preregistered-targets.md),
   [ADR-008](ADR-008-evaluation-gate.md), [ADR-009](ADR-009-rationale-for-judge.md),

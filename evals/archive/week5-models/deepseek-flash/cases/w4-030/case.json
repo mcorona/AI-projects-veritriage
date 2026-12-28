@@ -1,0 +1,19 @@
+{
+  "answer": "[\n  {\"scanner\": \"osv\", \"file\": \"package-lock.json\", \"package\": \"minimist\", \"version\": \"1.2.0\", \"ecosystem\": \"npm\", \"advisories\": [\"GHSA-vh95-rmgr-6w4m\"], \"rationale\": \"The lockfile package-lock.json pins minimist 1.2.0, which OSV reports as vulnerable under advisory GHSA-vh95-rmgr-6w4m (max severity 5.6). A known advisory against the pinned version is a dependency vulnerability finding.\"},\n  {\"scanner\": \"osv\", \"file\": \"package-lock.json\", \"package\": \"minimist\", \"version\": \"1.2.0\", \"ecosystem\": \"npm\", \"advisories\": [\"GHSA-xvch-5gv4-984h\"], \"rationale\": \"The lockfile package-lock.json pins minimist 1.2.0, which OSV reports as vulnerable under advisory GHSA-xvch-5gv4-984h (max severity 9.8). A high-severity advisory against the pinned version is a dependency vulnerability finding.\"}\n]",
+  "cost": "0.0013986",
+  "error": null,
+  "input_tokens": 2798,
+  "models": [
+    "deepseek-flash"
+  ],
+  "offered_tools": [
+    "run_gitleaks",
+    "run_semgrep",
+    "run_osv_scan",
+    "get_scan_capabilities",
+    "read_finding"
+  ],
+  "output_tokens": 466,
+  "seconds": 10.6,
+  "trace": "cf31de3550fe4ddf8be71907ce122c7c.jsonl"
+}

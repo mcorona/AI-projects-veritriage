@@ -44,3 +44,39 @@
 What should the Week 5 task prompt say? It must ask for the three scans on the whole repository and
 for a `rationale` on each finding, and it must be the same for the four models. The author writes it
 before the first run.
+
+## December 28, 2026
+
+### Done
+
+- Ran the 50 cases with the four models and applied the routing rule. It chose **Claude Haiku 5.5,
+  then Claude Opus 5.6**. The tables and the raw runs are in
+  [`evals/archive/week5-models/`](../../evals/archive/week5-models/README.md). The author started
+  each run and approved the paid ones first.
+- The paid runs cost $1.40 of the $5 cap, by the published prices: $0.03 for Haiku, $0.08 for
+  DeepSeek Flash, and $1.29 for Opus.
+- Wrote the program for those runs in
+  [PR #61](https://github.com/mcorona/AI-projects-veritriage/pull/61). Claude Code built it at the
+  author's request. Claude Code also drafted the
+  [task prompt](../../evals/prompts/week5-task.md), and the author approved it before the first run.
+
+### Did not work, and why
+
+- Qwen4 35B A3B failed 14 of the 15 clean cases. It could not say "nothing" with an empty array: in 12
+  cases it returned objects that say that there are no findings, and in 2 its answer was not a JSON
+  array. The other three models answered all 15 correctly with the same prompt. The prompt was not
+  changed and no case was repeated, because the results were already visible.
+- The first version of the program could store a scanner failure as the result of a model, and it
+  gave a new cap to each output folder. An independent review found these and three more problems
+  before any model ran.
+- The Qwen run stopped several times with HTTP 502. LM Studio was closed the first time. Its older
+  engine could not load the model, and a newer one that was already installed could. Later the
+  OmniRoute gateway stopped sending requests to LM Studio until the author restarted it. No finished
+  case was lost.
+- The benchmark is too easy for this comparison. Three models have the maximum score, so the price
+  decided between them.
+
+### Open question
+
+Are there enough weak rationales to calibrate the judge? The protocol needs at least four items that
+the author rates 0 or 1. The rationales of these runs look clear, and nobody has rated them yet.

@@ -1,0 +1,19 @@
+{
+  "answer": "[\n  {\"scanner\": \"semgrep\", \"rule\": \"python.lang.security.audit.eval-detected\", \"file\": \"cli.py\", \"line\": 4, \"rationale\": \"Semgrep's python.lang.security.audit.eval-detected rule flagged a use of eval() at line 4 of cli.py. The scanner reports that eval() can be dangerous when it evaluates dynamic content, since externally definable input would lead to a code injection vulnerability.\"}\n]",
+  "cost": "0.00054672",
+  "error": null,
+  "input_tokens": 2468,
+  "models": [
+    "qwen/qwen4-35b-a3b"
+  ],
+  "offered_tools": [
+    "run_gitleaks",
+    "run_semgrep",
+    "run_osv_scan",
+    "get_scan_capabilities",
+    "read_finding"
+  ],
+  "output_tokens": 348,
+  "seconds": 4.0,
+  "trace": "51a0ce60dd464ae5b50e35a947df409e.jsonl"
+}

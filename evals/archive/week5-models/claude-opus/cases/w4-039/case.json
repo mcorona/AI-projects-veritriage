@@ -1,0 +1,19 @@
+{
+  "answer": "[]",
+  "cost": "0.0188080",
+  "error": null,
+  "input_tokens": 3622,
+  "models": [
+    "claude-opus-5-6"
+  ],
+  "offered_tools": [
+    "run_gitleaks",
+    "run_semgrep",
+    "run_osv_scan",
+    "get_scan_capabilities",
+    "read_finding"
+  ],
+  "output_tokens": 216,
+  "seconds": 5.1,
+  "trace": "eeff791718464186a185762c5d0266de.jsonl"
+}

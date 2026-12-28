@@ -1,0 +1,19 @@
+{
+  "answer": "[\n  {\"scanner\": \"osv\", \"file\": \"requirements.txt\", \"package\": \"pyyaml\", \"version\": \"5.3.1\", \"ecosystem\": \"PyPI\", \"advisories\": [\"PYSEC-2021-142\", \"GHSA-8q59-q68h-6hv4\"], \"rationale\": \"requirements.txt lists pyyaml 5.3.1 (PyPI), which the scan matches to the known-vulnerability advisories PYSEC-2021-142 and GHSA-8q59-q68h-6hv4, with alias CVE-2020-14343. The scan reports a maximum severity of 9.8 for this package version.\"}\n]",
+  "cost": "0.0235840",
+  "error": null,
+  "input_tokens": 3761,
+  "models": [
+    "claude-opus-5-6"
+  ],
+  "offered_tools": [
+    "run_gitleaks",
+    "run_semgrep",
+    "run_osv_scan",
+    "get_scan_capabilities",
+    "read_finding"
+  ],
+  "output_tokens": 427,
+  "seconds": 7.4,
+  "trace": "f786bc9908044198a667742d2f0fdb7a.jsonl"
+}

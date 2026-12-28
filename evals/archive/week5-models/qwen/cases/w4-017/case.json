@@ -1,0 +1,19 @@
+{
+  "answer": "[\n  {\"scanner\": \"gitleaks\", \"rule\": \"github-pat\", \"file\": \"deploy_settings.py\", \"line\": 1, \"rationale\": \"The gitleaks rule github-pat flagged deploy_settings.py at line 1 as containing a GitHub Personal Access Token, which the scan says may lead to unauthorized repository access and sensitive content exposure.\"},\n  {\"scanner\": \"semgrep\", \"rule\": \"generic.secrets.gitleaks.generic-api-key\", \"file\": \"deploy_settings.py\", \"line\": 1, \"rationale\": \"The semgrep rule generic.secrets.gitleaks.generic-api-key flagged deploy_settings.py at line 1 for hard-coded credentials, which the message warns can leak and be used by internal or external adversaries.\"},\n  {\"scanner\": \"semgrep\", \"rule\": \"generic.secrets.gitleaks.github-pat\", \"file\": \"deploy_settings.py\", \"line\": 1, \"rationale\": \"The semgrep rule generic.secrets.gitleaks.github-pat flagged deploy_settings.py at line 1 for hard-coded credentials, which the message advises should not be stored in source code.\"}\n]",
+  "cost": "0.00081432",
+  "error": null,
+  "input_tokens": 2682,
+  "models": [
+    "qwen/qwen4-35b-a3b"
+  ],
+  "offered_tools": [
+    "run_gitleaks",
+    "run_semgrep",
+    "run_osv_scan",
+    "get_scan_capabilities",
+    "read_finding"
+  ],
+  "output_tokens": 684,
+  "seconds": 5.2,
+  "trace": "3f5a3217ecb34f16bd0598687820ae07.jsonl"
+}

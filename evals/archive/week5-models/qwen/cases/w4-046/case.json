@@ -1,0 +1,19 @@
+{
+  "answer": "[{\"scanner\": \"gitleaks\", \"rule\": \"\", \"file\": \"\", \"line\": 0, \"rationale\": \"\"}]\n\nCorrection \u2014 the scans returned no findings at all, so the correct response is:\n\n[]",
+  "cost": "0.00044604",
+  "error": null,
+  "input_tokens": 2361,
+  "models": [
+    "qwen/qwen4-35b-a3b"
+  ],
+  "offered_tools": [
+    "run_gitleaks",
+    "run_semgrep",
+    "run_osv_scan",
+    "get_scan_capabilities",
+    "read_finding"
+  ],
+  "output_tokens": 226,
+  "seconds": 4.6,
+  "trace": "f1ffd12f49ce4bd6a4971de89fd59362.jsonl"
+}

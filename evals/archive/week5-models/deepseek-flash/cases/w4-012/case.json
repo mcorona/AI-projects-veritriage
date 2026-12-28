@@ -1,0 +1,19 @@
+{
+  "answer": "[\n  {\"scanner\": \"semgrep\", \"rule\": \"python.lang.security.audit.dangerous-system-call-audit\", \"file\": \"admin.py\", \"line\": 4, \"rationale\": \"Semgrep rule python.lang.security.audit.dangerous-system-call-audit, flagged as ERROR at admin.py line 4, reports dynamic content used in a system call (CWE-78, OS command injection), which can allow command execution.\"}\n]",
+  "cost": "0.0017997",
+  "error": null,
+  "input_tokens": 4539,
+  "models": [
+    "deepseek-flash"
+  ],
+  "offered_tools": [
+    "run_gitleaks",
+    "run_semgrep",
+    "run_osv_scan",
+    "get_scan_capabilities",
+    "read_finding"
+  ],
+  "output_tokens": 365,
+  "seconds": 5.4,
+  "trace": "a7b3ed7ac51b4ca28d2a0e1fe757d97b.jsonl"
+}

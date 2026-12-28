@@ -1,0 +1,19 @@
+{
+  "answer": "[\n  {\"scanner\": \"osv\", \"file\": \"requirements.txt\", \"package\": \"jinja2\", \"version\": \"2.10\", \"ecosystem\": \"PyPI\", \"advisories\": [\"PYSEC-2019-217\", \"GHSA-462w-v97r-4m45\"], \"rationale\": \"requirements.txt pins jinja2 2.10, and OSV reports advisories PYSEC-2019-217 and GHSA-462w-v97r-4m45 (CVE-2019-10906) for that version, with a max severity of 8.6.\"},\n  {\"scanner\": \"osv\", \"file\": \"requirements.txt\", \"package\": \"jinja2\", \"version\": \"2.10\", \"ecosystem\": \"PyPI\", \"advisories\": [\"PYSEC-2021-66\", \"GHSA-g3rq-g295-4j3m\"], \"rationale\": \"requirements.txt pins jinja2 2.10, and OSV reports advisories PYSEC-2021-66 and GHSA-g3rq-g295-4j3m (CVE-2020-28493) for that version, with a max severity of 6.9.\"},\n  {\"scanner\": \"osv\", \"file\": \"requirements.txt\", \"package\": \"jinja2\", \"version\": \"2.10\", \"ecosystem\": \"PyPI\", \"advisories\": [\"PYSEC-2026-1471\", \"GHSA-cpwx-vrp4-4pq7\"], \"rationale\": \"requirements.txt pins jinja2 2.10, and OSV reports advisories PYSEC-2026-1471 and GHSA-cpwx-vrp4-4pq7 (CVE-2025-27516) for that version, with a max severity of 5.4.\"},\n  {\"scanner\": \"osv\", \"file\": \"requirements.txt\", \"package\": \"jinja2\", \"version\": \"2.10\", \"ecosystem\": \"PyPI\", \"advisories\": [\"PYSEC-2026-1473\", \"GHSA-h5c8-rqwp-cp95\"], \"rationale\": \"requirements.txt pins jinja2 2.10, and OSV reports advisories PYSEC-2026-1473 and GHSA-h5c8-rqwp-cp95 (CVE-2024-22195) for that version, with a max severity of 5.4.\"},\n  {\"scanner\": \"osv\", \"file\": \"requirements.txt\", \"package\": \"jinja2\", \"version\": \"2.10\", \"ecosystem\": \"PyPI\", \"advisories\": [\"PYSEC-2026-1474\", \"GHSA-h75v-3vvj-5mfj\"], \"rationale\": \"requirements.txt pins jinja2 2.10, and OSV reports advisories PYSEC-2026-1474 and GHSA-h75v-3vvj-5mfj (CVE-2024-34064) for that version, with a max severity of 5.4.\"},\n  {\"scanner\": \"osv\", \"file\": \"requirements.txt\", \"package\": \"jinja2\", \"version\": \"2.10\", \"ecosystem\": \"PyPI\", \"advisories\": [\"PYSEC-2026-1475\", \"GHSA-q2x7-8rv6-6q7h\"], \"rationale\": \"requirements.txt pins jinja2 2.10, and OSV reports advisories PYSEC-2026-1475 and GHSA-q2x7-8rv6-6q7h (CVE-2024-56326) for that version, with a max severity of 7.8.\"}\n]",
+  "cost": "0.00131748",
+  "error": null,
+  "input_tokens": 3173,
+  "models": [
+    "qwen/qwen4-35b-a3b"
+  ],
+  "offered_tools": [
+    "run_gitleaks",
+    "run_semgrep",
+    "run_osv_scan",
+    "get_scan_capabilities",
+    "read_finding"
+  ],
+  "output_tokens": 1301,
+  "seconds": 7.2,
+  "trace": "cfb6b1d29f444d3096e94685452a09ab.jsonl"
+}

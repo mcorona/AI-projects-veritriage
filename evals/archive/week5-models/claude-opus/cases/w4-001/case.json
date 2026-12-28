@@ -1,0 +1,19 @@
+{
+  "answer": "[\n  {\"scanner\": \"semgrep\", \"rule\": \"python.lang.security.audit.eval-detected\", \"file\": \"app.py\", \"line\": 3, \"rationale\": \"The rule python.lang.security.audit.eval-detected matched a use of eval() at app.py line 3. eval() executes its argument as code, so it may be a code injection vulnerability if the evaluated content can be input from outside the program; the scan does not show whether that is the case.\"}\n]",
+  "cost": "0.0222360",
+  "error": null,
+  "input_tokens": 3759,
+  "models": [
+    "claude-opus-5-6"
+  ],
+  "offered_tools": [
+    "run_gitleaks",
+    "run_semgrep",
+    "run_osv_scan",
+    "get_scan_capabilities",
+    "read_finding"
+  ],
+  "output_tokens": 360,
+  "seconds": 6.1,
+  "trace": "93641bd9a3644737b390f14d2c3a87c0.jsonl"
+}

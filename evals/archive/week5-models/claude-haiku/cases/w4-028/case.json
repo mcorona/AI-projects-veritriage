@@ -1,0 +1,19 @@
+{
+  "answer": "[\n  {\"scanner\": \"osv\", \"file\": \"requirements.txt\", \"package\": \"jinja2\", \"version\": \"2.10\", \"ecosystem\": \"PyPI\", \"advisories\": [\"PYSEC-2019-217\", \"GHSA-462w-v97r-4m45\"], \"rationale\": \"OSV reports jinja2 2.10 in requirements.txt as affected by PYSEC-2019-217 / GHSA-462w-v97r-4m45 (CVE-2019-10906), with max severity 8.6. This is a known vulnerability in a pinned dependency.\"},\n  {\"scanner\": \"osv\", \"file\": \"requirements.txt\", \"package\": \"jinja2\", \"version\": \"2.10\", \"ecosystem\": \"PyPI\", \"advisories\": [\"PYSEC-2021-66\", \"GHSA-g3rq-g295-4j3m\"], \"rationale\": \"OSV reports jinja2 2.10 in requirements.txt as affected by PYSEC-2021-66 / GHSA-g3rq-g295-4j3m (CVE-2020-28493), with max severity 6.9. This is a known vulnerability in a pinned dependency.\"},\n  {\"scanner\": \"osv\", \"file\": \"requirements.txt\", \"package\": \"jinja2\", \"version\": \"2.10\", \"ecosystem\": \"PyPI\", \"advisories\": [\"PYSEC-2026-1471\", \"GHSA-cpwx-vrp4-4pq7\"], \"rationale\": \"OSV reports jinja2 2.10 in requirements.txt as affected by PYSEC-2026-1471 / GHSA-cpwx-vrp4-4pq7 (CVE-2025-27516), with max severity 5.4. This is a known vulnerability in a pinned dependency.\"},\n  {\"scanner\": \"osv\", \"file\": \"requirements.txt\", \"package\": \"jinja2\", \"version\": \"2.10\", \"ecosystem\": \"PyPI\", \"advisories\": [\"PYSEC-2026-1473\", \"GHSA-h5c8-rqwp-cp95\"], \"rationale\": \"OSV reports jinja2 2.10 in requirements.txt as affected by PYSEC-2026-1473 / GHSA-h5c8-rqwp-cp95 (CVE-2024-22195), with max severity 5.4. This is a known vulnerability in a pinned dependency.\"},\n  {\"scanner\": \"osv\", \"file\": \"requirements.txt\", \"package\": \"jinja2\", \"version\": \"2.10\", \"ecosystem\": \"PyPI\", \"advisories\": [\"PYSEC-2026-1474\", \"GHSA-h75v-3vvj-5mfj\"], \"rationale\": \"OSV reports jinja2 2.10 in requirements.txt as affected by PYSEC-2026-1474 / GHSA-h75v-3vvj-5mfj (CVE-2024-34064), with max severity 5.4. This is a known vulnerability in a pinned dependency.\"},\n  {\"scanner\": \"osv\", \"file\": \"requirements.txt\", \"package\": \"jinja2\", \"version\": \"2.10\", \"ecosystem\": \"PyPI\", \"advisories\": [\"PYSEC-2026-1475\", \"GHSA-q2x7-8rv6-6q7h\"], \"rationale\": \"OSV reports jinja2 2.10 in requirements.txt as affected by PYSEC-2026-1475 / GHSA-q2x7-8rv6-6q7h (CVE-2024-56326), with max severity 7.8. This is a known vulnerability in a pinned dependency.\"}\n]",
+  "cost": "0.0011908",
+  "error": null,
+  "input_tokens": 4553,
+  "models": [
+    "claude-haiku-5-5"
+  ],
+  "offered_tools": [
+    "run_gitleaks",
+    "run_semgrep",
+    "run_osv_scan",
+    "get_scan_capabilities",
+    "read_finding"
+  ],
+  "output_tokens": 1471,
+  "seconds": 9.3,
+  "trace": "dcceea623db143f7854e556dca0bb06a.jsonl"
+}

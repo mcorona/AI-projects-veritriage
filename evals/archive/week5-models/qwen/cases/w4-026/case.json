@@ -1,0 +1,19 @@
+{
+  "answer": "[\n  {\"scanner\": \"osv\", \"file\": \"requirements.txt\", \"package\": \"flask\", \"version\": \"0.12\", \"ecosystem\": \"PyPI\", \"advisories\": [\"PYSEC-2018-66\", \"GHSA-562c-5r94-xh97\"], \"rationale\": \"The OSV scan reports requirements.txt pins flask==0.12, which advisory PYSEC-2018-66 / GHSA-562c-5r94-xh97 (CVE-2018-1000656, max severity 8.7) covers.\"},\n  {\"scanner\": \"osv\", \"file\": \"requirements.txt\", \"package\": \"flask\", \"version\": \"0.12\", \"ecosystem\": \"PyPI\", \"advisories\": [\"PYSEC-2019-179\", \"GHSA-5wv5-4vpf-pj6m\"], \"rationale\": \"The OSV scan reports requirements.txt pins flask==0.12, which advisory PYSEC-2019-179 / GHSA-5wv5-4vpf-pj6m (CVE-2019-1010083, max severity 8.7) covers.\"},\n  {\"scanner\": \"osv\", \"file\": \"requirements.txt\", \"package\": \"flask\", \"version\": \"0.12\", \"ecosystem\": \"PyPI\", \"advisories\": [\"PYSEC-2023-62\", \"GHSA-m2qf-hxjv-5gpq\"], \"rationale\": \"The OSV scan reports requirements.txt pins flask==0.12, which advisory PYSEC-2023-62 / GHSA-m2qf-hxjv-5gpq (CVE-2023-30861, max severity 8.7) covers.\"},\n  {\"scanner\": \"osv\", \"file\": \"requirements.txt\", \"package\": \"flask\", \"version\": \"0.12\", \"ecosystem\": \"PyPI\", \"advisories\": [\"PYSEC-2026-2151\", \"GHSA-68rp-wp8r-4726\"], \"rationale\": \"The OSV scan reports requirements.txt pins flask==0.12, which advisory PYSEC-2026-2151 / GHSA-68rp-wp8r-4726 (CVE-2026-27205, max severity 4.3) covers.\"}\n]",
+  "cost": "0.00089868",
+  "error": null,
+  "input_tokens": 2899,
+  "models": [
+    "qwen/qwen4-35b-a3b"
+  ],
+  "offered_tools": [
+    "run_gitleaks",
+    "run_semgrep",
+    "run_osv_scan",
+    "get_scan_capabilities",
+    "read_finding"
+  ],
+  "output_tokens": 765,
+  "seconds": 5.7,
+  "trace": "1119d0b2644a47f0aa4d56489d721dde.jsonl"
+}

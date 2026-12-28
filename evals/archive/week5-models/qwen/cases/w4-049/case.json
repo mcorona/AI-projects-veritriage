@@ -1,0 +1,19 @@
+{
+  "answer": "[\n  {\n    \"scanner\": \"gitleaks\",\n    \"rule\": \"\",\n    \"file\": \"\",\n    \"line\": 0,\n    \"rationale\": \"The gitleaks scan returned 0 findings (total: 0, returned: 0, findings: [], notes: []), so there are no secret-detection results to report.\"\n  },\n  {\n    \"scanner\": \"semgrep\",\n    \"rule\": \"\",\n    \"file\": \"\",\n    \"line\": 0,\n    \"rationale\": \"The semgrep scan returned 0 findings (total: 0, returned: 0, findings: [], notes: []), so there are no rule matches to report.\"\n  },\n  {\n    \"scanner\": \"osv\",\n    \"file\": \"\",\n    \"package\": \"\",\n    \"version\": \"\",\n    \"ecosystem\": \"\",\n    \"advisories\": [],\n    \"rationale\": \"The osv scan returned 0 findings (total: 0, returned: 0, findings: [], notes: []), so there are no dependency vulnerability results to report.\"\n  }\n]",
+  "cost": "0.00065844",
+  "error": null,
+  "input_tokens": 2361,
+  "models": [
+    "qwen/qwen4-35b-a3b"
+  ],
+  "offered_tools": [
+    "run_gitleaks",
+    "run_semgrep",
+    "run_osv_scan",
+    "get_scan_capabilities",
+    "read_finding"
+  ],
+  "output_tokens": 521,
+  "seconds": 10.2,
+  "trace": "69274ed622de43759bd42157f3cc1d7d.jsonl"
+}

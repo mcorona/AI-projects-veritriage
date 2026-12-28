@@ -1,0 +1,19 @@
+{
+  "answer": "[\n  {\"scanner\": \"osv\", \"file\": \"package-lock.json\", \"package\": \"node-fetch\", \"version\": \"2.6.0\", \"ecosystem\": \"npm\", \"advisories\": [\"GHSA-r683-j2x4-v87g\"], \"rationale\": \"The lockfile pins node-fetch 2.6.0, which the OSV scan matched against advisory GHSA-r683-j2x4-v87g (alias CVE-2022-0235), flagged with a max severity of 8.8.\"},\n  {\"scanner\": \"osv\", \"file\": \"package-lock.json\", \"package\": \"node-fetch\", \"version\": \"2.6.0\", \"ecosystem\": \"npm\", \"advisories\": [\"GHSA-w7rc-rwvf-8q5r\"], \"rationale\": \"The lockfile pins node-fetch 2.6.0, which the OSV scan matched against advisory GHSA-w7rc-rwvf-8q5r (alias CVE-2020-15168), flagged with a max severity of 2.6.\"}\n]",
+  "cost": "0.00069720",
+  "error": null,
+  "input_tokens": 2576,
+  "models": [
+    "qwen/qwen4-35b-a3b"
+  ],
+  "offered_tools": [
+    "run_gitleaks",
+    "run_semgrep",
+    "run_osv_scan",
+    "get_scan_capabilities",
+    "read_finding"
+  ],
+  "output_tokens": 539,
+  "seconds": 11.1,
+  "trace": "5244606ad80d469c8564922034b37030.jsonl"
+}

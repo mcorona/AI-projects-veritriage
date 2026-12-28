@@ -1,0 +1,19 @@
+{
+  "answer": "[{\"scanner\": \"gitleaks\", \"rule\": \"no findings\", \"file\": \"\", \"line\": 0, \"rationale\": \"The gitleaks scan of the path \\\".\\\" returned 0 findings, so there are no secret-detection results to report.\"}]",
+  "cost": "0.00047712",
+  "error": null,
+  "input_tokens": 2374,
+  "models": [
+    "qwen/qwen4-35b-a3b"
+  ],
+  "offered_tools": [
+    "run_gitleaks",
+    "run_semgrep",
+    "run_osv_scan",
+    "get_scan_capabilities",
+    "read_finding"
+  ],
+  "output_tokens": 267,
+  "seconds": 3.6,
+  "trace": "340131a4711f4baa909acd482a1dcf99.jsonl"
+}

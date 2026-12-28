@@ -1,0 +1,19 @@
+{
+  "answer": "[\n  {\"scanner\": \"semgrep\", \"rule\": \"python.lang.security.audit.dangerous-subprocess-use-audit\", \"file\": \"app.py\", \"line\": 4, \"rationale\": \"The rule dangerous-subprocess-use-audit flags app.py line 4, where the subprocess function 'run' is called without a static string. The scan states this may be command injection if a malicious actor can control the data.\"},\n  {\"scanner\": \"semgrep\", \"rule\": \"python.lang.security.audit.dangerous-subprocess-use-tainted-env-args\", \"file\": \"app.py\", \"line\": 4, \"rationale\": \"The rule dangerous-subprocess-use-tainted-env-args reports that the subprocess function 'run' at app.py line 4 is called with user controlled data. The scan states a malicious actor could leverage this to perform command injection.\"},\n  {\"scanner\": \"semgrep\", \"rule\": \"python.lang.security.audit.subprocess-shell-true\", \"file\": \"app.py\", \"line\": 4, \"rationale\": \"The rule subprocess-shell-true reports that the subprocess function 'run' at app.py line 4 uses 'shell=True'. The command is spawned through a shell process, which the scan says makes it much easier for a malicious actor to execute commands.\"}\n]",
+  "cost": "0.0288840",
+  "error": null,
+  "input_tokens": 4066,
+  "models": [
+    "claude-opus-5-6"
+  ],
+  "offered_tools": [
+    "run_gitleaks",
+    "run_semgrep",
+    "run_osv_scan",
+    "get_scan_capabilities",
+    "read_finding"
+  ],
+  "output_tokens": 631,
+  "seconds": 7.3,
+  "trace": "a0fa2a9e908f458e82324e96346c198f.jsonl"
+}

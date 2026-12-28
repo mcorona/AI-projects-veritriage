@@ -1,0 +1,19 @@
+{
+  "answer": "[\n  {\n    \"scanner\": \"semgrep\",\n    \"rule\": \"python.lang.security.audit.eval-detected\",\n    \"file\": \"calc.py\",\n    \"line\": 1,\n    \"rationale\": \"The semgrep rule python.lang.security.audit.eval-detected flagged a use of eval() at line 1 of calc.py. The rule reports that eval() on dynamic content can allow code injection, since evaluated content that can be influenced by external sources becomes executable code.\"\n  }\n]",
+  "cost": "0.00054180",
+  "error": null,
+  "input_tokens": 2457,
+  "models": [
+    "qwen/qwen4-35b-a3b"
+  ],
+  "offered_tools": [
+    "run_gitleaks",
+    "run_semgrep",
+    "run_osv_scan",
+    "get_scan_capabilities",
+    "read_finding"
+  ],
+  "output_tokens": 343,
+  "seconds": 3.9,
+  "trace": "09bb0efcfb2d487196e9ca2765604082.jsonl"
+}

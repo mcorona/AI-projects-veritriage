@@ -1,0 +1,19 @@
+{
+  "answer": "[{\"scanner\": \"semgrep\", \"rule\": \"python.lang.security.audit.dangerous-system-call-audit\", \"file\": \"admin.py\", \"line\": 4, \"rationale\": \"The rule python.lang.security.audit.dangerous-system-call-audit flagged admin.py line 4 with severity ERROR because dynamic content is used in a system call. According to the scan message, this could allow command execution if external data can reach the call; the scan does not show whether it can.\"}]",
+  "cost": "0.0224120",
+  "error": null,
+  "input_tokens": 3773,
+  "models": [
+    "claude-opus-5-6"
+  ],
+  "offered_tools": [
+    "run_gitleaks",
+    "run_semgrep",
+    "run_osv_scan",
+    "get_scan_capabilities",
+    "read_finding"
+  ],
+  "output_tokens": 366,
+  "seconds": 5.8,
+  "trace": "3c5644cbd5cb4709ba8b356cd6778cca.jsonl"
+}

@@ -1,0 +1,19 @@
+{
+  "answer": "[\n  {\"scanner\": \"semgrep\", \"rule\": \"python.lang.security.audit.eval-detected\", \"file\": \"calc.py\", \"line\": 1, \"rationale\": \"The rule python.lang.security.audit.eval-detected flagged a use of eval() at calc.py line 1. The scan message says eval() can be dangerous when it evaluates dynamic content, and may be a code injection vulnerability if that content can be input from outside the program. The scan does not show where the evaluated content comes from.\"}\n]",
+  "cost": "0.0225800",
+  "error": null,
+  "input_tokens": 3760,
+  "models": [
+    "claude-opus-5-6"
+  ],
+  "offered_tools": [
+    "run_gitleaks",
+    "run_semgrep",
+    "run_osv_scan",
+    "get_scan_capabilities",
+    "read_finding"
+  ],
+  "output_tokens": 377,
+  "seconds": 5.8,
+  "trace": "0f4122e99efe4cdaad2c86cf9e3b7c7b.jsonl"
+}

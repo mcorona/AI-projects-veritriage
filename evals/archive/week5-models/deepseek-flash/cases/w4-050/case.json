@@ -1,0 +1,19 @@
+{
+  "answer": "[]",
+  "cost": "0.0010023",
+  "error": null,
+  "input_tokens": 2589,
+  "models": [
+    "deepseek-flash"
+  ],
+  "offered_tools": [
+    "run_gitleaks",
+    "run_semgrep",
+    "run_osv_scan",
+    "get_scan_capabilities",
+    "read_finding"
+  ],
+  "output_tokens": 188,
+  "seconds": 10.1,
+  "trace": "5b53a3ce617048b79e1cad414094d7c6.jsonl"
+}

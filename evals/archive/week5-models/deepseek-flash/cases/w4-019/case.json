@@ -1,0 +1,19 @@
+{
+  "answer": "[\n  {\"scanner\": \"gitleaks\", \"rule\": \"generic-api-key\", \"file\": \"config.py\", \"line\": 1, \"rationale\": \"The gitleaks rule generic-api-key flagged config.py line 1 as a detected generic API key, which the scan describes as potentially exposing access to various services and sensitive operations.\"},\n  {\"scanner\": \"semgrep\", \"rule\": \"generic.secrets.security.detected-generic-api-key\", \"file\": \"config.py\", \"line\": 1, \"rationale\": \"The semgrep rule generic.secrets.security.detected-generic-api-key reported an ERROR-severity generic API key detection at config.py line 1, mapping to CWE-798: Use of Hard-coded Credentials.\"}\n]",
+  "cost": "0.0019251",
+  "error": null,
+  "input_tokens": 4605,
+  "models": [
+    "deepseek-flash"
+  ],
+  "offered_tools": [
+    "run_gitleaks",
+    "run_semgrep",
+    "run_osv_scan",
+    "get_scan_capabilities",
+    "read_finding"
+  ],
+  "output_tokens": 453,
+  "seconds": 5.6,
+  "trace": "796fb5e15ef84b8f89b5a51991bb730b.jsonl"
+}

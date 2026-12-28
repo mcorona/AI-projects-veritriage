@@ -1,0 +1,19 @@
+{
+  "answer": "[]",
+  "cost": "0.0004704",
+  "error": null,
+  "input_tokens": 3624,
+  "models": [
+    "claude-haiku-5-5"
+  ],
+  "offered_tools": [
+    "run_gitleaks",
+    "run_semgrep",
+    "run_osv_scan",
+    "get_scan_capabilities",
+    "read_finding"
+  ],
+  "output_tokens": 216,
+  "seconds": 4.7,
+  "trace": "50e6ee674418417d8e61a636ded2e448.jsonl"
+}

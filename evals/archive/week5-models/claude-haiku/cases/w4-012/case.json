@@ -1,0 +1,19 @@
+{
+  "answer": "[{\"scanner\": \"semgrep\", \"rule\": \"python.lang.security.audit.dangerous-system-call-audit\", \"file\": \"admin.py\", \"line\": 4, \"rationale\": \"Semgrep flagged dynamic content passed to a system call in admin.py at line 4; the scanner message notes that this allows command injection if external data reaches the call.\"}]",
+  "cost": "0.0005420",
+  "error": null,
+  "input_tokens": 3775,
+  "models": [
+    "claude-haiku-5-5"
+  ],
+  "offered_tools": [
+    "run_gitleaks",
+    "run_semgrep",
+    "run_osv_scan",
+    "get_scan_capabilities",
+    "read_finding"
+  ],
+  "output_tokens": 329,
+  "seconds": 5.1,
+  "trace": "b5616d0e282848128c75befebd62a0c8.jsonl"
+}

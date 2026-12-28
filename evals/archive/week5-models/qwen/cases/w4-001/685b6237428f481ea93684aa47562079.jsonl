@@ -1,0 +1,2 @@
+{"agent": "system", "kind": "run_start", "payload": {}, "run_id": "685b6237428f481ea93684aa47562079", "schema": 1, "step": 0, "ts": 1798470162.46529}
+{"agent": "system", "kind": "run_end", "payload": {"error": "ModelError", "outcome": "error"}, "run_id": "685b6237428f481ea93684aa47562079", "schema": 1, "step": 1, "ts": 1798470174.4961011}

@@ -1,0 +1,19 @@
+{
+  "answer": "[\n  {\"scanner\": \"gitleaks\", \"rule\": \"github-pat\", \"file\": \"config.py\", \"line\": 1, \"rationale\": \"Gitleaks detected a GitHub Personal Access Token hard-coded in config.py at line 1, which could allow unauthorized repository access if the token is valid.\"},\n  {\"scanner\": \"semgrep\", \"rule\": \"generic.secrets.gitleaks.generic-api-key\", \"file\": \"config.py\", \"line\": 1, \"rationale\": \"Semgrep's gitleaks-based generic-api-key rule matched a hard-coded credential in config.py at line 1, and hard-coding credentials in source risks leakage. The scanner notes this rule can produce false positives.\"},\n  {\"scanner\": \"semgrep\", \"rule\": \"generic.secrets.gitleaks.github-pat\", \"file\": \"config.py\", \"line\": 1, \"rationale\": \"Semgrep's gitleaks-based github-pat rule matched a hard-coded GitHub token in config.py at line 1, the same location as the gitleaks finding, so it corroborates that secret.\"}\n]",
+  "cost": "0.0007868",
+  "error": null,
+  "input_tokens": 4113,
+  "models": [
+    "claude-haiku-5-5"
+  ],
+  "offered_tools": [
+    "run_gitleaks",
+    "run_semgrep",
+    "run_osv_scan",
+    "get_scan_capabilities",
+    "read_finding"
+  ],
+  "output_tokens": 751,
+  "seconds": 6.7,
+  "trace": "2918d6aeeb4240c5ab7f23ee92c778a0.jsonl"
+}

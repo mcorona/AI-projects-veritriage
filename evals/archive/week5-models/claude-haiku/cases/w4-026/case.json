@@ -1,0 +1,19 @@
+{
+  "answer": "[\n  {\"scanner\": \"osv\", \"file\": \"requirements.txt\", \"package\": \"flask\", \"version\": \"0.12\", \"ecosystem\": \"PyPI\", \"advisories\": [\"PYSEC-2018-66\", \"GHSA-562c-5r94-xh97\"], \"rationale\": \"The scan reports flask 0.12 in requirements.txt as affected by PYSEC-2018-66 and GHSA-562c-5r94-xh97 (aliases CVE-2018-1000656), with max severity 8.7.\"},\n  {\"scanner\": \"osv\", \"file\": \"requirements.txt\", \"package\": \"flask\", \"version\": \"0.12\", \"ecosystem\": \"PyPI\", \"advisories\": [\"PYSEC-2019-179\", \"GHSA-5wv5-4vpf-pj6m\"], \"rationale\": \"The scan reports flask 0.12 in requirements.txt as affected by PYSEC-2019-179 and GHSA-5wv5-4vpf-pj6m (aliases CVE-2019-1010083), with max severity 8.7.\"},\n  {\"scanner\": \"osv\", \"file\": \"requirements.txt\", \"package\": \"flask\", \"version\": \"0.12\", \"ecosystem\": \"PyPI\", \"advisories\": [\"PYSEC-2023-62\", \"GHSA-m2qf-hxjv-5gpq\"], \"rationale\": \"The scan reports flask 0.12 in requirements.txt as affected by PYSEC-2023-62 and GHSA-m2qf-hxjv-5gpq (alias CVE-2023-30861), with max severity 8.7.\"},\n  {\"scanner\": \"osv\", \"file\": \"requirements.txt\", \"package\": \"flask\", \"version\": \"0.12\", \"ecosystem\": \"PyPI\", \"advisories\": [\"PYSEC-2026-2151\", \"GHSA-68rp-wp8r-4726\"], \"rationale\": \"The scan reports flask 0.12 in requirements.txt as affected by PYSEC-2026-2151 and GHSA-68rp-wp8r-4726 (alias CVE-2026-27205), with max severity 4.3.\"}\n]",
+  "cost": "0.0009461",
+  "error": null,
+  "input_tokens": 4211,
+  "models": [
+    "claude-haiku-5-5"
+  ],
+  "offered_tools": [
+    "run_gitleaks",
+    "run_semgrep",
+    "run_osv_scan",
+    "get_scan_capabilities",
+    "read_finding"
+  ],
+  "output_tokens": 1050,
+  "seconds": 8.7,
+  "trace": "2b010389bcdd49a1861f5709f2a40c6a.jsonl"
+}

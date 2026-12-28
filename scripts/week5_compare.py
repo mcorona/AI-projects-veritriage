@@ -126,12 +126,17 @@ def _has_paid_cases(out: Path) -> bool:
     return any(any((out / name).glob("cases/*/*.jsonl")) for name in paid)
 
 
-def _charged() -> Decimal:
-    """What the ledger holds: every paid call, with the full reservation of each failed one."""
-    if not LEDGER.exists():
+def _charged(out: Path) -> Decimal:
+    """What the ledger holds: every paid call, with the full reservation of each failed one.
+
+    Archived runs keep a copy of their ledger beside them.
+    """
+    archived = out / "ledger.jsonl"
+    path = archived if archived.exists() else LEDGER
+    if not path.exists():
         return Decimal(0)
-    with LEDGER.open(encoding="utf-8") as file:
-        return Ledger(file, LEDGER).spent
+    with path.open(encoding="utf-8") as file:
+        return Ledger(file, path).spent
 
 
 class _Meter:
@@ -396,13 +401,17 @@ def report(out: Path) -> str:
     results = _complete_results(out, manifest["cases"])
     lines = [
         "| Model | Outcome | Detected | False alarms | Input tokens | Output tokens | Cost "
-        "| Median seconds | Unusable replies | Interrupted attempts |",
+        "| Median seconds | Cut-off replies | Interrupted attempts |",
         "|---|---|---:|---:|---:|---:|---:|---:|---:|---:|",
     ]
-    for name, done in results.items():
-        runs = [result.run for result in done.values()]
-        grade = benchmark.grade_profile(name, manifest, labels, runs)
-        lines.append(_model_row(name, done, grade))
+    grades = {
+        name: benchmark.grade_profile(name, manifest, labels, [r.run for r in done.values()])
+        for name, done in results.items()
+    }
+    lines += [_model_row(name, results[name], grade) for name, grade in grades.items()]
+    for name, grade in grades.items():
+        if grade.reasons:
+            lines += ["", f"{name} is {grade.outcome}: {'; '.join(grade.reasons)}."]
     reviewer = results[REVIEWER]
     compared = [routes.follow(name, results[name], reviewer, labels) for name in STARTERS]
     compared.append(routes.follow(REVIEWER, reviewer, None, labels))
@@ -420,8 +429,8 @@ def report(out: Path) -> str:
         "",
         f"**Chosen: {_route_name(routes.best(compared))}**",
         "",
-        f"The spending ledger holds ${_charged():.4f} for the paid models. The cost of qwen is an "
-        "estimate at a reference price; nothing was billed. Each model ran once, so a small "
+        f"The spending ledger holds ${_charged(out):.4f} for the paid models. The cost of qwen is "
+        "an estimate at a reference price; nothing was billed. Each model ran once, so a small "
         "difference can be chance.",
     ]
     return "\n".join(lines)

@@ -1,0 +1,19 @@
+{
+  "answer": "[\n  {\"scanner\": \"gitleaks\", \"rule\": \"generic-api-key\", \"file\": \"settings.py\", \"line\": 1, \"rationale\": \"The gitleaks generic-api-key rule flagged settings.py line 1, reporting detection of a generic API key that could potentially expose access to services and sensitive operations.\"},\n  {\"scanner\": \"semgrep\", \"rule\": \"generic.secrets.security.detected-generic-secret\", \"file\": \"settings.py\", \"line\": 1, \"rationale\": \"The semgrep rule generic.secrets.security.detected-generic-secret returned an ERROR-severity finding at settings.py line 1 reporting a generic secret detected in source.\"},\n  {\"scanner\": \"semgrep\", \"rule\": \"generic.secrets.gitleaks.generic-api-key\", \"file\": \"settings.py\", \"line\": 1, \"rationale\": \"The semgrep rule generic.secrets.gitleaks.generic-api-key flagged settings.py line 1 for a hard-coded credential, noting that storing credentials in source code risks leaking secrets.\"}\n]",
+  "cost": "0.0013950",
+  "error": null,
+  "input_tokens": 2850,
+  "models": [
+    "deepseek-flash"
+  ],
+  "offered_tools": [
+    "run_gitleaks",
+    "run_semgrep",
+    "run_osv_scan",
+    "get_scan_capabilities",
+    "read_finding"
+  ],
+  "output_tokens": 450,
+  "seconds": 4.9,
+  "trace": "cbe2d1e420994310a8da9a4ba75f2325.jsonl"
+}
