@@ -1,0 +1,19 @@
+{
+  "answer": "[{\"scanner\": \"semgrep\", \"rule\": \"python.lang.security.audit.eval-detected\", \"file\": \"app.py\", \"line\": 3, \"rationale\": \"The eval-detected rule flags the use of eval() at app.py line 3, which the scan notes can be dangerous if it evaluates dynamic content, potentially allowing code injection.\"}]",
+  "cost": "0.0011568",
+  "error": null,
+  "input_tokens": 2692,
+  "models": [
+    "deepseek-flash"
+  ],
+  "offered_tools": [
+    "run_gitleaks",
+    "run_semgrep",
+    "run_osv_scan",
+    "get_scan_capabilities",
+    "read_finding"
+  ],
+  "output_tokens": 291,
+  "seconds": 4.4,
+  "trace": "d142dc5277594d4bbf032303e529a8a6.jsonl"
+}

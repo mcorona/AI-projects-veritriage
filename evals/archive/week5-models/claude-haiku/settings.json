@@ -1,0 +1,10 @@
+{
+  "agent_sha256": "cea8ca8ffcd0c2e731bb8ce411ca690cb03781bb16b637738282abdc45db19d7",
+  "benchmark": "week4-benchmark-v1",
+  "effort": "the default of each provider",
+  "max_steps": 12,
+  "max_tokens": 120000,
+  "output_limit": 8192,
+  "prompt_sha256": "2aa0357f0996e60bb173e361917099345fe9a61e9153977f49701cba290cd86a",
+  "sandbox_image": "sha256:c6c5a7ef48b9cef803bdc74bea1de0ff3f6379d5347a23791159cd8de90d4e27"
+}

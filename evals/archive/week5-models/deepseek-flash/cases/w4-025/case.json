@@ -1,0 +1,19 @@
+{
+  "answer": "[\n  {\"scanner\": \"osv\", \"file\": \"requirements.txt\", \"package\": \"pyyaml\", \"version\": \"5.3.1\", \"ecosystem\": \"PyPI\", \"advisories\": [\"PYSEC-2021-142\", \"GHSA-8q59-q68h-6hv4\"], \"rationale\": \"The dependency scan flags pyyaml 5.3.1 in requirements.txt as affected by advisories PYSEC-2021-142 and GHSA-8q59-q68h-6hv4 (CVE-2020-14343, improper input validation, CWE-20, max severity 9.8), with the fix available in 5.4.\"}\n]",
+  "cost": "0.0019017",
+  "error": null,
+  "input_tokens": 4655,
+  "models": [
+    "deepseek-flash"
+  ],
+  "offered_tools": [
+    "run_gitleaks",
+    "run_semgrep",
+    "run_osv_scan",
+    "get_scan_capabilities",
+    "read_finding"
+  ],
+  "output_tokens": 421,
+  "seconds": 7.2,
+  "trace": "d8a34ed67bc34a54ae2949a350559208.jsonl"
+}

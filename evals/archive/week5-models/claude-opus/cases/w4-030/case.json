@@ -1,0 +1,19 @@
+{
+  "answer": "[\n  {\"scanner\": \"osv\", \"file\": \"package-lock.json\", \"package\": \"minimist\", \"version\": \"1.2.0\", \"ecosystem\": \"npm\", \"advisories\": [\"GHSA-vh95-rmgr-6w4m\"], \"rationale\": \"package-lock.json lists minimist 1.2.0, which the scan matches to the known vulnerability advisory GHSA-vh95-rmgr-6w4m (CVE-2020-7598). The scan reports a maximum severity of 5.6.\"},\n  {\"scanner\": \"osv\", \"file\": \"package-lock.json\", \"package\": \"minimist\", \"version\": \"1.2.0\", \"ecosystem\": \"npm\", \"advisories\": [\"GHSA-xvch-5gv4-984h\"], \"rationale\": \"package-lock.json lists minimist 1.2.0, which the scan matches to the known vulnerability advisory GHSA-xvch-5gv4-984h (CVE-2021-44906). The scan reports a maximum severity of 9.8.\"}\n]",
+  "cost": "0.0263760",
+  "error": null,
+  "input_tokens": 3859,
+  "models": [
+    "claude-opus-5-6"
+  ],
+  "offered_tools": [
+    "run_gitleaks",
+    "run_semgrep",
+    "run_osv_scan",
+    "get_scan_capabilities",
+    "read_finding"
+  ],
+  "output_tokens": 547,
+  "seconds": 12.4,
+  "trace": "71ec2815cea74e2db379c4e27d3ee50d.jsonl"
+}

@@ -1,0 +1,19 @@
+{
+  "answer": "[\n  {\"scanner\": \"gitleaks\", \"rule\": \"generic-api-key\", \"file\": \"tokens.py\", \"line\": 1, \"rationale\": \"The gitleaks rule generic-api-key flagged line 1 of tokens.py as a detected generic API key with entropy 5.321928, indicating a hard-coded credential in source code that could expose access to services.\"},\n  {\"scanner\": \"semgrep\", \"rule\": \"generic.secrets.gitleaks.generic-api-key\", \"file\": \"tokens.py\", \"line\": 1, \"rationale\": \"The semgrep rule generic.secrets.gitleaks.generic-api-key (CWE-798: Use of Hard-coded Credentials) reports a hard-coded credential at tokens.py line 1, warning that credentials stored in source code risk being leaked.\"}\n]",
+  "cost": "0.0020703",
+  "error": null,
+  "input_tokens": 4917,
+  "models": [
+    "deepseek-flash"
+  ],
+  "offered_tools": [
+    "run_gitleaks",
+    "run_semgrep",
+    "run_osv_scan",
+    "get_scan_capabilities",
+    "read_finding"
+  ],
+  "output_tokens": 496,
+  "seconds": 5.6,
+  "trace": "20a974f3799d4f5fa1a7e53cc64cfeb1.jsonl"
+}

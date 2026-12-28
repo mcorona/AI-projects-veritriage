@@ -356,7 +356,7 @@ def test_every_profile_runs_through_its_real_adapter(
     stored = compare.load_results(out, name, [POSITIVE])[POSITIVE]
     assert compare.routes.accepted(stored.run)
     assert stored.cost == Decimal(cost)
-    assert compare._charged() == Decimal(charged)
+    assert compare._charged(out) == Decimal(charged)
     assert len(provider.urls) == 2
     assert "private" not in "".join(p.read_text() for p in out.rglob("*") if p.is_file())
 
@@ -492,6 +492,22 @@ def test_the_report_compares_the_four_models_and_applies_the_rule(compare, runne
     assert "| qwen, then claude-opus | 0 | 0 | 35 |" in report
     assert "**Chosen: claude-haiku, then claude-opus**" in report
     assert "estimate" in report
+
+
+def test_the_report_says_why_a_model_is_not_valid(compare, runner, keys, tmp_path):
+    out = tmp_path / "out"
+    run(compare, runner, out, "qwen", list(LABELS), answer="Everything is fine.")
+    for name in ("claude-haiku", "deepseek-flash", "claude-opus"):
+        run(compare, runner, out, name, list(LABELS))
+
+    report = compare.report(out)
+    assert "qwen is INVALID: invalid answer: w4-001; invalid answer: w4-002;" in report
+
+
+def test_the_published_report_comes_from_the_archived_runs(compare):
+    archive = compare.ROOT / "evals" / "archive" / "week5-models"
+
+    assert compare.report(archive) + "\n" == (archive / "report.md").read_text(encoding="utf-8")
 
 
 def test_the_report_refuses_a_partial_or_mixed_comparison(compare, runner, tmp_path):

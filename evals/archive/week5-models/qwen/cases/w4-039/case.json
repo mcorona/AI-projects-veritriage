@@ -1,0 +1,19 @@
+{
+  "answer": "[\n  {\"scanner\": \"gitleaks\", \"rule\": null, \"file\": null, \"line\": null, \"rationale\": \"No findings: the gitleaks scan of path '.' returned 0 matches (total: 0, returned: 0), so no secret-detection evidence was reported.\"},\n  {\"scanner\": \"semgrep\", \"rule\": null, \"file\": null, \"line\": null, \"rationale\": \"No findings: the semgrep scan of path '.' returned 0 matches (total: 0, returned: 0), so no insecure-pattern evidence was reported.\"}\n]",
+  "cost": "0.00051324",
+  "error": null,
+  "input_tokens": 2363,
+  "models": [
+    "qwen/qwen4-35b-a3b"
+  ],
+  "offered_tools": [
+    "run_gitleaks",
+    "run_semgrep",
+    "run_osv_scan",
+    "get_scan_capabilities",
+    "read_finding"
+  ],
+  "output_tokens": 319,
+  "seconds": 3.7,
+  "trace": "4bcb2b094cc0489fb9ba6315ac4da772.jsonl"
+}

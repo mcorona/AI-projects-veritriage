@@ -1,0 +1,19 @@
+{
+  "answer": "[\n  {\"scanner\": \"semgrep\", \"rule\": \"python.lang.security.audit.dangerous-subprocess-use-audit\", \"file\": \"deploy.py\", \"line\": 5, \"rationale\": \"The rule flags a subprocess call to Popen at deploy.py line 5 that is not built from a static string. Semgrep notes that if the command data can be controlled by a malicious actor this may be an instance of command injection, and recommends auditing the call and using shlex.escape().\"},\n  {\"scanner\": \"semgrep\", \"rule\": \"python.lang.security.audit.subprocess-shell-true\", \"file\": \"deploy.py\", \"line\": 5, \"rationale\": \"The rule flags a subprocess call to Popen at deploy.py line 5 that passes shell=True. Semgrep notes this spawns the command using a shell process, propagating current shell settings and variables, which makes it much easier for a malicious actor to execute commands, and recommends shell=False instead.\"}\n]",
+  "cost": "0.00059304",
+  "error": null,
+  "input_tokens": 2590,
+  "models": [
+    "qwen/qwen4-35b-a3b"
+  ],
+  "offered_tools": [
+    "run_gitleaks",
+    "run_semgrep",
+    "run_osv_scan",
+    "get_scan_capabilities",
+    "read_finding"
+  ],
+  "output_tokens": 392,
+  "seconds": 4.0,
+  "trace": "8f1549f0b59347c0ad9a6b134c43e543.jsonl"
+}

@@ -1,0 +1,19 @@
+{
+  "answer": "[\n  {\n    \"scanner\": \"gitleaks\",\n    \"rule\": null,\n    \"file\": null,\n    \"line\": null,\n    \"rationale\": \"The gitleaks scan of the repository returned 0 findings (total: 0, returned: 0, notes: empty), so no secret-detection evidence was reported for any file or line. There are no gitleaks findings to report, and no rule, file, or line values were returned by the scan to copy into a finding.\"\n  },\n  {\n    \"scanner\": \"semgrep\",\n    \"rule\": null,\n    \"file\": null,\n    \"line\": null,\n    \"rationale\": \"The semgrep scan of the repository returned 0 findings (total: 0, returned: 0, notes: empty), so no rule matches were reported for any file or line. There are no semgrep findings to report, and no rule, file, or line values were returned by the scan to copy into a finding.\"\n  },\n  {\n    \"scanner\": \"osv\",\n    \"file\": null,\n    \"package\": null,\n    \"version\": null,\n    \"ecosystem\": null,\n    \"advisories\": [],\n    \"rationale\": \"The osv scan returned 0 findings (total: 0, returned: 0, notes: empty), meaning no lockfile dependency vulnerabilities were reported. There are no osv findings to report, and no file, package, version, ecosystem, or advisory values were returned by the scan to copy into a finding.\"\n  }\n]",
+  "cost": "0.00064764",
+  "error": null,
+  "input_tokens": 2361,
+  "models": [
+    "qwen/qwen4-35b-a3b"
+  ],
+  "offered_tools": [
+    "run_gitleaks",
+    "run_semgrep",
+    "run_osv_scan",
+    "get_scan_capabilities",
+    "read_finding"
+  ],
+  "output_tokens": 506,
+  "seconds": 5.3,
+  "trace": "4712bf63e0fd4af69f830084d8e66f83.jsonl"
+}

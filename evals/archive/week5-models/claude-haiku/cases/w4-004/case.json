@@ -1,0 +1,19 @@
+{
+  "answer": "[{\"scanner\": \"semgrep\", \"rule\": \"python.lang.security.audit.eval-detected\", \"file\": \"calc.py\", \"line\": 1, \"rationale\": \"Semgrep flagged a call to eval() at calc.py line 1. The rule's message notes that eval() can allow code injection if the evaluated content can come from outside the program.\"}]",
+  "cost": "0.0005702",
+  "error": null,
+  "input_tokens": 3762,
+  "models": [
+    "claude-haiku-5-5"
+  ],
+  "offered_tools": [
+    "run_gitleaks",
+    "run_semgrep",
+    "run_osv_scan",
+    "get_scan_capabilities",
+    "read_finding"
+  ],
+  "output_tokens": 388,
+  "seconds": 5.3,
+  "trace": "c01a40d21e414c529cf4e853537587ba.jsonl"
+}

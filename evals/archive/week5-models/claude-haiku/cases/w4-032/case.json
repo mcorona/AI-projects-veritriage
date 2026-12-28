@@ -1,0 +1,19 @@
+{
+  "answer": "[{\"scanner\": \"osv\", \"file\": \"package-lock.json\", \"package\": \"jquery\", \"version\": \"3.4.1\", \"ecosystem\": \"npm\", \"advisories\": [\"GHSA-gxr4-xjj5-5px2\"], \"rationale\": \"The lockfile pins jquery 3.4.1, which OSV matches to GHSA-gxr4-xjj5-5px2 (CVE-2020-11022), a known vulnerability in that version. The scan reports max severity 6.9.\"}, {\"scanner\": \"osv\", \"file\": \"package-lock.json\", \"package\": \"jquery\", \"version\": \"3.4.1\", \"ecosystem\": \"npm\", \"advisories\": [\"GHSA-jpcq-cgw6-v4j6\"], \"rationale\": \"The lockfile pins jquery 3.4.1, which OSV matches to GHSA-jpcq-cgw6-v4j6 (CVE-2020-11023), a known vulnerability in that version. The scan reports max severity 6.9.\"}]",
+  "cost": "0.0006612",
+  "error": null,
+  "input_tokens": 3897,
+  "models": [
+    "claude-haiku-5-5"
+  ],
+  "offered_tools": [
+    "run_gitleaks",
+    "run_semgrep",
+    "run_osv_scan",
+    "get_scan_capabilities",
+    "read_finding"
+  ],
+  "output_tokens": 543,
+  "seconds": 12.3,
+  "trace": "89486cdb30b249cbb7095bbf34099c97.jsonl"
+}

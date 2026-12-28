@@ -1,0 +1,19 @@
+{
+  "answer": "[{\"scanner\": \"osv\", \"file\": \"requirements.txt\", \"package\": \"pyyaml\", \"version\": \"5.3.1\", \"ecosystem\": \"PyPI\", \"advisories\": [\"PYSEC-2021-142\", \"GHSA-8q59-q68h-6hv4\"], \"rationale\": \"The OSV scan reports pyyaml 5.3.1 in requirements.txt as affected by PYSEC-2021-142 and GHSA-8q59-q68h-6hv4 (alias CVE-2020-14343), with a max severity of 9.8. This is a known vulnerable dependency version.\"}]",
+  "cost": "0.0005833",
+  "error": null,
+  "input_tokens": 3763,
+  "models": [
+    "claude-haiku-5-5"
+  ],
+  "offered_tools": [
+    "run_gitleaks",
+    "run_semgrep",
+    "run_osv_scan",
+    "get_scan_capabilities",
+    "read_finding"
+  ],
+  "output_tokens": 414,
+  "seconds": 6.1,
+  "trace": "ceb5723fb25049c18b8178cc7e98904e.jsonl"
+}

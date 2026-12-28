@@ -1,0 +1,19 @@
+{
+  "answer": "[{\"scanner\": \"gitleaks\", \"rule\": \"no findings returned\", \"file\": null, \"line\": null, \"rationale\": \"The gitleaks scan of path \\\".\\\" returned total 0 with no findings, so there is no secret-detection evidence to report.\"}, {\"scanner\": \"semgrep\", \"rule\": \"no findings returned\", \"file\": null, \"line\": null, \"rationale\": \"The semgrep scan of path \\\".\\\" returned total 0 with no findings, so there is no rule match to report.\"}, {\"scanner\": \"osv\", \"file\": null, \"package\": null, \"version\": null, \"ecosystem\": null, \"advisories\": [], \"rationale\": \"The osv scan reported that it found no lockfile under the path, so no dependency vulnerability advisories were returned.\"}]",
+  "cost": "0.00059016",
+  "error": null,
+  "input_tokens": 2374,
+  "models": [
+    "qwen/qwen4-35b-a3b"
+  ],
+  "offered_tools": [
+    "run_gitleaks",
+    "run_semgrep",
+    "run_osv_scan",
+    "get_scan_capabilities",
+    "read_finding"
+  ],
+  "output_tokens": 424,
+  "seconds": 4.4,
+  "trace": "45ca3e6b992b42dca9f6de44bc88c17d.jsonl"
+}

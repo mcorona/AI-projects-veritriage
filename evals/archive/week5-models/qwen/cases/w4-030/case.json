@@ -1,0 +1,19 @@
+{
+  "answer": "[\n  {\"scanner\": \"osv\", \"file\": \"package-lock.json\", \"package\": \"minimist\", \"version\": \"1.2.0\", \"ecosystem\": \"npm\", \"advisories\": [\"GHSA-vh95-rmgr-6w4m\"], \"rationale\": \"The OSV scan reports minimist 1.2.0 pinned in package-lock.json as affected by advisory GHSA-vh95-rmgr-6w4m (aliased CVE-2020-7598), with a maximum severity of 5.6.\"},\n  {\"scanner\": \"osv\", \"file\": \"package-lock.json\", \"package\": \"minimist\", \"version\": \"1.2.0\", \"ecosystem\": \"npm\", \"advisories\": [\"GHSA-xvch-5gv4-984h\"], \"rationale\": \"The OSV scan reports minimist 1.2.0 pinned in package-lock.json as affected by advisory GHSA-xvch-5gv4-984h (aliased CVE-2021-44906), with a maximum severity of 9.8.\"}\n]",
+  "cost": "0.00061536",
+  "error": null,
+  "input_tokens": 2578,
+  "models": [
+    "qwen/qwen4-35b-a3b"
+  ],
+  "offered_tools": [
+    "run_gitleaks",
+    "run_semgrep",
+    "run_osv_scan",
+    "get_scan_capabilities",
+    "read_finding"
+  ],
+  "output_tokens": 425,
+  "seconds": 11.0,
+  "trace": "72801a86e28e47758ae8d8f63d8eeb78.jsonl"
+}

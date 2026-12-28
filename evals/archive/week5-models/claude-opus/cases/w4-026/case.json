@@ -1,0 +1,19 @@
+{
+  "answer": "[\n  {\"scanner\": \"osv\", \"file\": \"requirements.txt\", \"package\": \"flask\", \"version\": \"0.12\", \"ecosystem\": \"PyPI\", \"advisories\": [\"PYSEC-2018-66\", \"GHSA-562c-5r94-xh97\"], \"rationale\": \"requirements.txt lists flask 0.12, which the scan matches to the known-vulnerability advisories PYSEC-2018-66 and GHSA-562c-5r94-xh97 (alias CVE-2018-1000656). The scan reports a maximum severity of 8.7.\"},\n  {\"scanner\": \"osv\", \"file\": \"requirements.txt\", \"package\": \"flask\", \"version\": \"0.12\", \"ecosystem\": \"PyPI\", \"advisories\": [\"PYSEC-2019-179\", \"GHSA-5wv5-4vpf-pj6m\"], \"rationale\": \"requirements.txt lists flask 0.12, which the scan matches to the known-vulnerability advisories PYSEC-2019-179 and GHSA-5wv5-4vpf-pj6m (alias CVE-2019-1010083). The scan reports a maximum severity of 8.7.\"},\n  {\"scanner\": \"osv\", \"file\": \"requirements.txt\", \"package\": \"flask\", \"version\": \"0.12\", \"ecosystem\": \"PyPI\", \"advisories\": [\"PYSEC-2023-62\", \"GHSA-m2qf-hxjv-5gpq\"], \"rationale\": \"requirements.txt lists flask 0.12, which the scan matches to the known-vulnerability advisories PYSEC-2023-62 and GHSA-m2qf-hxjv-5gpq (alias CVE-2023-30861). The scan reports a maximum severity of 8.7.\"},\n  {\"scanner\": \"osv\", \"file\": \"requirements.txt\", \"package\": \"flask\", \"version\": \"0.12\", \"ecosystem\": \"PyPI\", \"advisories\": [\"PYSEC-2026-2151\", \"GHSA-68rp-wp8r-4726\"], \"rationale\": \"requirements.txt lists flask 0.12, which the scan matches to the known-vulnerability advisories PYSEC-2026-2151 and GHSA-68rp-wp8r-4726 (alias CVE-2026-27205). The scan reports a maximum severity of 4.3.\"}\n]",
+  "cost": "0.0363760",
+  "error": null,
+  "input_tokens": 4209,
+  "models": [
+    "claude-opus-5-6"
+  ],
+  "offered_tools": [
+    "run_gitleaks",
+    "run_semgrep",
+    "run_osv_scan",
+    "get_scan_capabilities",
+    "read_finding"
+  ],
+  "output_tokens": 977,
+  "seconds": 10.5,
+  "trace": "199d58d4acd242018d1be05ce666f161.jsonl"
+}

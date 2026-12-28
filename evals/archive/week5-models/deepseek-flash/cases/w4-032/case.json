@@ -1,0 +1,19 @@
+{
+  "answer": "[\n  {\"scanner\": \"osv\", \"file\": \"package-lock.json\", \"package\": \"jquery\", \"version\": \"3.4.1\", \"ecosystem\": \"npm\", \"advisories\": [\"GHSA-gxr4-xjj5-5px2\"], \"rationale\": \"The lockfile package-lock.json pins npm package jquery at version 3.4.1, which the OSV scan reports as affected by advisory GHSA-gxr4-xjj5-5px2 (alias CVE-2020-11022, max severity 6.9).\"},\n  {\"scanner\": \"osv\", \"file\": \"package-lock.json\", \"package\": \"jquery\", \"version\": \"3.4.1\", \"ecosystem\": \"npm\", \"advisories\": [\"GHSA-jpcq-cgw6-v4j6\"], \"rationale\": \"The lockfile package-lock.json pins npm package jquery at version 3.4.1, which the OSV scan reports as affected by advisory GHSA-jpcq-cgw6-v4j6 (alias CVE-2020-11023, max severity 6.9).\"}\n]",
+  "cost": "0.0014172",
+  "error": null,
+  "input_tokens": 2816,
+  "models": [
+    "deepseek-flash"
+  ],
+  "offered_tools": [
+    "run_gitleaks",
+    "run_semgrep",
+    "run_osv_scan",
+    "get_scan_capabilities",
+    "read_finding"
+  ],
+  "output_tokens": 477,
+  "seconds": 12.8,
+  "trace": "73b45c62f7f347febd499aff565a0855.jsonl"
+}

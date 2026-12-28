@@ -1,0 +1,19 @@
+{
+  "answer": "[\n  {\"scanner\": \"osv\", \"file\": \"package-lock.json\", \"package\": \"lodash\", \"version\": \"4.17.20\", \"ecosystem\": \"npm\", \"advisories\": [\"GHSA-29mw-wpgm-hmr9\"], \"rationale\": \"package-lock.json pins the npm package lodash at 4.17.20, which the OSV scan matches to the known vulnerability advisory GHSA-29mw-wpgm-hmr9 (CVE-2020-28500). The scan reports a maximum severity of 5.3.\"},\n  {\"scanner\": \"osv\", \"file\": \"package-lock.json\", \"package\": \"lodash\", \"version\": \"4.17.20\", \"ecosystem\": \"npm\", \"advisories\": [\"GHSA-35jh-r3h4-6jhm\"], \"rationale\": \"package-lock.json pins the npm package lodash at 4.17.20, which the OSV scan matches to the known vulnerability advisory GHSA-35jh-r3h4-6jhm (CVE-2021-23337). The scan reports a maximum severity of 7.2.\"},\n  {\"scanner\": \"osv\", \"file\": \"package-lock.json\", \"package\": \"lodash\", \"version\": \"4.17.20\", \"ecosystem\": \"npm\", \"advisories\": [\"GHSA-r5fr-rjxr-66jc\"], \"rationale\": \"package-lock.json pins the npm package lodash at 4.17.20, which the OSV scan matches to the known vulnerability advisory GHSA-r5fr-rjxr-66jc (CVE-2026-4800). The scan reports a maximum severity of 8.1.\"},\n  {\"scanner\": \"osv\", \"file\": \"package-lock.json\", \"package\": \"lodash\", \"version\": \"4.17.20\", \"ecosystem\": \"npm\", \"advisories\": [\"GHSA-xxjr-mmjv-4gpg\"], \"rationale\": \"package-lock.json pins the npm package lodash at 4.17.20, which the OSV scan matches to the known vulnerability advisory GHSA-xxjr-mmjv-4gpg (CVE-2025-13465). The scan reports a maximum severity of 6.9.\"}\n]",
+  "cost": "0.0348840",
+  "error": null,
+  "input_tokens": 4121,
+  "models": [
+    "claude-opus-5-6"
+  ],
+  "offered_tools": [
+    "run_gitleaks",
+    "run_semgrep",
+    "run_osv_scan",
+    "get_scan_capabilities",
+    "read_finding"
+  ],
+  "output_tokens": 920,
+  "seconds": 14.9,
+  "trace": "fbe018ca7e7b45c39809be131ef1ab78.jsonl"
+}

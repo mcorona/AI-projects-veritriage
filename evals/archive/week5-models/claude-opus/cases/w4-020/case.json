@@ -1,0 +1,19 @@
+{
+  "answer": "[\n  {\"scanner\": \"gitleaks\", \"rule\": \"generic-api-key\", \"file\": \"settings.py\", \"line\": 1, \"rationale\": \"The gitleaks rule generic-api-key matched settings.py line 1 and reports a detected generic API key. A key stored in source code can expose access to services and sensitive operations to anyone who can read the file.\"},\n  {\"scanner\": \"semgrep\", \"rule\": \"generic.secrets.security.detected-generic-secret\", \"file\": \"settings.py\", \"line\": 1, \"rationale\": \"The semgrep rule generic.secrets.security.detected-generic-secret matched settings.py line 1 with severity ERROR and the message \\\"Generic Secret detected\\\". A secret written in source code is readable by anyone with access to the repository.\"},\n  {\"scanner\": \"semgrep\", \"rule\": \"generic.secrets.gitleaks.generic-api-key\", \"file\": \"settings.py\", \"line\": 1, \"rationale\": \"The semgrep rule generic.secrets.gitleaks.generic-api-key matched settings.py line 1 with severity INFO, indicating a possible hard-coded credential. The rule warns that credentials in source code risk being leaked and misused, and it also notes that it can produce many false positives.\"}\n]",
+  "cost": "0.0284120",
+  "error": null,
+  "input_tokens": 3993,
+  "models": [
+    "claude-opus-5-6"
+  ],
+  "offered_tools": [
+    "run_gitleaks",
+    "run_semgrep",
+    "run_osv_scan",
+    "get_scan_capabilities",
+    "read_finding"
+  ],
+  "output_tokens": 622,
+  "seconds": 7.6,
+  "trace": "d49a11284e6c4147a0c6fa15a38e1689.jsonl"
+}

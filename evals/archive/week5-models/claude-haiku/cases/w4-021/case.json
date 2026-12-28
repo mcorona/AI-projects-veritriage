@@ -1,0 +1,19 @@
+{
+  "answer": "[\n  {\"scanner\": \"gitleaks\", \"rule\": \"generic-api-key\", \"file\": \"auth.py\", \"line\": 1, \"rationale\": \"Gitleaks flagged a Generic API Key at auth.py line 1, which matches the description of a hard-coded credential that could expose access to services.\"},\n  {\"scanner\": \"semgrep\", \"rule\": \"generic.secrets.gitleaks.generic-api-key\", \"file\": \"auth.py\", \"line\": 1, \"rationale\": \"Semgrep's gitleaks-derived generic-api-key rule flagged auth.py line 1 as a hard-coded credential, which is a security risk if the value is a real secret. The scanner notes this rule can produce false positives.\"}\n]",
+  "cost": "0.0006810",
+  "error": null,
+  "input_tokens": 3920,
+  "models": [
+    "claude-haiku-5-5"
+  ],
+  "offered_tools": [
+    "run_gitleaks",
+    "run_semgrep",
+    "run_osv_scan",
+    "get_scan_capabilities",
+    "read_finding"
+  ],
+  "output_tokens": 578,
+  "seconds": 6.0,
+  "trace": "596c807561744d46928933e646380f19.jsonl"
+}

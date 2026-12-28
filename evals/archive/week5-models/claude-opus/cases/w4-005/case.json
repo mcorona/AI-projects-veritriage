@@ -1,0 +1,19 @@
+{
+  "answer": "[\n  {\"scanner\": \"semgrep\", \"rule\": \"python.lang.security.audit.exec-detected\", \"file\": \"jobs.py\", \"line\": 4, \"rationale\": \"Rule python.lang.security.audit.exec-detected matched a use of exec() at jobs.py line 4. The scanner warns that exec() can be dangerous when it evaluates dynamic content, and may be a code injection vulnerability if that content can be input from outside the program. The scan does not show where the evaluated content comes from.\"}\n]",
+  "cost": "0.0226440",
+  "error": null,
+  "input_tokens": 3761,
+  "models": [
+    "claude-opus-5-6"
+  ],
+  "offered_tools": [
+    "run_gitleaks",
+    "run_semgrep",
+    "run_osv_scan",
+    "get_scan_capabilities",
+    "read_finding"
+  ],
+  "output_tokens": 380,
+  "seconds": 5.9,
+  "trace": "b5e34da627c54ab88a9716d848cff4ef.jsonl"
+}

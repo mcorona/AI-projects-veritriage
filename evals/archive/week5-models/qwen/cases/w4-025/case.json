@@ -1,0 +1,19 @@
+{
+  "answer": "[\n  {\"scanner\": \"osv\", \"file\": \"requirements.txt\", \"package\": \"pyyaml\", \"version\": \"5.3.1\", \"ecosystem\": \"PyPI\", \"advisories\": [\"PYSEC-2021-142\", \"GHSA-8q59-q68h-6hv4\"], \"rationale\": \"The OSV scan flagged the pyyaml dependency pinned at version 5.3.1 in requirements.txt, which is affected by advisories PYSEC-2021-142 and GHSA-8q59-q68h-6hv4 (alias CVE-2020-14343) with a maximum severity of 9.8.\"}\n]",
+  "cost": "0.00053256",
+  "error": null,
+  "input_tokens": 2494,
+  "models": [
+    "qwen/qwen4-35b-a3b"
+  ],
+  "offered_tools": [
+    "run_gitleaks",
+    "run_semgrep",
+    "run_osv_scan",
+    "get_scan_capabilities",
+    "read_finding"
+  ],
+  "output_tokens": 324,
+  "seconds": 5.2,
+  "trace": "f89be2d600734438af3f753ac34977c3.jsonl"
+}

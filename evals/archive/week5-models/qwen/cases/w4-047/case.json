@@ -1,0 +1,19 @@
+{
+  "answer": "[{\"scanner\": \"gitleaks\", \"rule\": \"\", \"file\": \"\", \"line\": 0, \"rationale\": \"No findings to report: run_gitleaks returned total 0, returned 0, findings [], and no notes, so the scan produced no evidence of a security issue.\"}, {\"scanner\": \"semgrep\", \"rule\": \"\", \"file\": \"\", \"line\": 0, \"rationale\": \"No findings to report: run_semgrep returned total 0, returned 0, findings [], and no notes, so the scan produced no evidence of a security issue.\"}, {\"scanner\": \"osv\", \"rule\": \"\", \"file\": \"\", \"package\": \"\", \"version\": \"\", \"ecosystem\": \"\", \"advisories\": [], \"rationale\": \"No findings to report: run_osv_scan returned total 0, returned 0, findings [], and no notes, so the scan produced no evidence of a security issue.\"}]",
+  "cost": "0.00061656",
+  "error": null,
+  "input_tokens": 2372,
+  "models": [
+    "qwen/qwen4-35b-a3b"
+  ],
+  "offered_tools": [
+    "run_gitleaks",
+    "run_semgrep",
+    "run_osv_scan",
+    "get_scan_capabilities",
+    "read_finding"
+  ],
+  "output_tokens": 461,
+  "seconds": 5.3,
+  "trace": "21970ce4f9294c01b13cb05a86b5880f.jsonl"
+}

@@ -1,0 +1,19 @@
+{
+  "answer": "[\n  {\"scanner\": \"osv\", \"file\": \"requirements.txt\", \"package\": \"jinja2\", \"version\": \"2.10\", \"ecosystem\": \"PyPI\", \"advisories\": [\"PYSEC-2019-217\", \"GHSA-462w-v97r-4m45\"], \"rationale\": \"requirements.txt lists jinja2 2.10, which the OSV scan matches to PYSEC-2019-217 and GHSA-462w-v97r-4m45 (alias CVE-2019-10906). The scan reports a maximum severity of 8.6 for this known vulnerability.\"},\n  {\"scanner\": \"osv\", \"file\": \"requirements.txt\", \"package\": \"jinja2\", \"version\": \"2.10\", \"ecosystem\": \"PyPI\", \"advisories\": [\"PYSEC-2021-66\", \"GHSA-g3rq-g295-4j3m\"], \"rationale\": \"requirements.txt lists jinja2 2.10, which the OSV scan matches to PYSEC-2021-66 and GHSA-g3rq-g295-4j3m (alias CVE-2020-28493). The scan reports a maximum severity of 6.9 for this known vulnerability.\"},\n  {\"scanner\": \"osv\", \"file\": \"requirements.txt\", \"package\": \"jinja2\", \"version\": \"2.10\", \"ecosystem\": \"PyPI\", \"advisories\": [\"PYSEC-2026-1471\", \"GHSA-cpwx-vrp4-4pq7\"], \"rationale\": \"requirements.txt lists jinja2 2.10, which the OSV scan matches to PYSEC-2026-1471 and GHSA-cpwx-vrp4-4pq7 (alias CVE-2025-27516). The scan reports a maximum severity of 5.4 for this known vulnerability.\"},\n  {\"scanner\": \"osv\", \"file\": \"requirements.txt\", \"package\": \"jinja2\", \"version\": \"2.10\", \"ecosystem\": \"PyPI\", \"advisories\": [\"PYSEC-2026-1473\", \"GHSA-h5c8-rqwp-cp95\"], \"rationale\": \"requirements.txt lists jinja2 2.10, which the OSV scan matches to PYSEC-2026-1473 and GHSA-h5c8-rqwp-cp95 (alias CVE-2024-22195). The scan reports a maximum severity of 5.4 for this known vulnerability.\"},\n  {\"scanner\": \"osv\", \"file\": \"requirements.txt\", \"package\": \"jinja2\", \"version\": \"2.10\", \"ecosystem\": \"PyPI\", \"advisories\": [\"PYSEC-2026-1474\", \"GHSA-h75v-3vvj-5mfj\"], \"rationale\": \"requirements.txt lists jinja2 2.10, which the OSV scan matches to PYSEC-2026-1474 and GHSA-h75v-3vvj-5mfj (alias CVE-2024-34064). The scan reports a maximum severity of 5.4 for this known vulnerability.\"},\n  {\"scanner\": \"osv\", \"file\": \"requirements.txt\", \"package\": \"jinja2\", \"version\": \"2.10\", \"ecosystem\": \"PyPI\", \"advisories\": [\"PYSEC-2026-1475\", \"GHSA-q2x7-8rv6-6q7h\"], \"rationale\": \"requirements.txt lists jinja2 2.10, which the OSV scan matches to PYSEC-2026-1475 and GHSA-q2x7-8rv6-6q7h (alias CVE-2024-56326). The scan reports a maximum severity of 7.8 for this known vulnerability.\"}\n]",
+  "cost": "0.0460840",
+  "error": null,
+  "input_tokens": 4551,
+  "models": [
+    "claude-opus-5-6"
+  ],
+  "offered_tools": [
+    "run_gitleaks",
+    "run_semgrep",
+    "run_osv_scan",
+    "get_scan_capabilities",
+    "read_finding"
+  ],
+  "output_tokens": 1394,
+  "seconds": 13.0,
+  "trace": "141cc200659f48dca9ec62cae140096e.jsonl"
+}

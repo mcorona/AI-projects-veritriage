@@ -1,0 +1,19 @@
+{
+  "answer": "[{\"scanner\": \"osv\", \"file\": \"package-lock.json\", \"package\": \"node-fetch\", \"version\": \"2.6.0\", \"ecosystem\": \"npm\", \"advisories\": [\"GHSA-r683-j2x4-v87g\"], \"rationale\": \"The package-lock.json pins node-fetch 2.6.0, which OSV matches to advisory GHSA-r683-j2x4-v87g (CVE-2022-0235, max severity 8.8). This is a known vulnerability in a locked dependency.\"}, {\"scanner\": \"osv\", \"file\": \"package-lock.json\", \"package\": \"node-fetch\", \"version\": \"2.6.0\", \"ecosystem\": \"npm\", \"advisories\": [\"GHSA-w7rc-rwvf-8q5r\"], \"rationale\": \"The package-lock.json pins node-fetch 2.6.0, which OSV matches to advisory GHSA-w7rc-rwvf-8q5r (CVE-2020-15168, max severity 2.6). This is a known vulnerability in a locked dependency.\"}]",
+  "cost": "0.0006652",
+  "error": null,
+  "input_tokens": 3867,
+  "models": [
+    "claude-haiku-5-5"
+  ],
+  "offered_tools": [
+    "run_gitleaks",
+    "run_semgrep",
+    "run_osv_scan",
+    "get_scan_capabilities",
+    "read_finding"
+  ],
+  "output_tokens": 557,
+  "seconds": 12.2,
+  "trace": "120fc730fad94ccab33ac039202dd5cd.jsonl"
+}

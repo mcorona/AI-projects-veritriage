@@ -1,0 +1,19 @@
+{
+  "answer": "[\n  {\"scanner\": \"gitleaks\", \"rule\": \"github-pat\", \"file\": \"settings.py\", \"line\": 1, \"rationale\": \"gitleaks rule github-pat matched at settings.py line 1, flagging a GitHub Personal Access Token that could allow unauthorized repository access.\"},\n  {\"scanner\": \"semgrep\", \"rule\": \"generic.secrets.gitleaks.generic-api-key\", \"file\": \"settings.py\", \"line\": 1, \"rationale\": \"Semgrep rule generic.secrets.gitleaks.generic-api-key matched at settings.py line 1, identifying hard-coded credentials in source code that could be leaked.\"},\n  {\"scanner\": \"semgrep\", \"rule\": \"generic.secrets.gitleaks.github-pat\", \"file\": \"settings.py\", \"line\": 1, \"rationale\": \"Semgrep rule generic.secrets.gitleaks.github-pat matched at settings.py line 1, detecting a hard-coded GitHub Personal Access Token in the source.\"}\n]",
+  "cost": "0.0013425",
+  "error": null,
+  "input_tokens": 2907,
+  "models": [
+    "deepseek-flash"
+  ],
+  "offered_tools": [
+    "run_gitleaks",
+    "run_semgrep",
+    "run_osv_scan",
+    "get_scan_capabilities",
+    "read_finding"
+  ],
+  "output_tokens": 392,
+  "seconds": 4.9,
+  "trace": "11c8b080826b4192a88c6a1e05dcd77f.jsonl"
+}

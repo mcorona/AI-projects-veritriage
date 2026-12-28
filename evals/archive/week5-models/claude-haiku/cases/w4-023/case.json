@@ -1,0 +1,19 @@
+{
+  "answer": "[\n  {\"scanner\": \"gitleaks\", \"rule\": \"generic-api-key\", \"file\": \"deploy_settings.py\", \"line\": 1, \"rationale\": \"Gitleaks flagged a Generic API Key at line 1 of deploy_settings.py, which would expose access to services if the value is a real credential. The scanner reports it as a potential hard-coded secret.\"},\n  {\"scanner\": \"semgrep\", \"rule\": \"generic.secrets.security.detected-generic-secret\", \"file\": \"deploy_settings.py\", \"line\": 1, \"rationale\": \"Semgrep rule detected-generic-secret (severity ERROR) reports a generic secret hard-coded at line 1 of deploy_settings.py. Credentials in source code can be leaked and misused.\"},\n  {\"scanner\": \"semgrep\", \"rule\": \"generic.secrets.gitleaks.generic-api-key\", \"file\": \"deploy_settings.py\", \"line\": 1, \"rationale\": \"Semgrep's gitleaks-derived generic-api-key rule (severity INFO) matched line 1 of deploy_settings.py, which the rule identifies as a hard-coded credential. The scanner notes this rule can produce false positives, so it may not be a real secret.\"}\n]",
+  "cost": "0.0007467",
+  "error": null,
+  "input_tokens": 4007,
+  "models": [
+    "claude-haiku-5-5"
+  ],
+  "offered_tools": [
+    "run_gitleaks",
+    "run_semgrep",
+    "run_osv_scan",
+    "get_scan_capabilities",
+    "read_finding"
+  ],
+  "output_tokens": 692,
+  "seconds": 6.9,
+  "trace": "d283ef42bcd443c8951a66acf067979d.jsonl"
+}

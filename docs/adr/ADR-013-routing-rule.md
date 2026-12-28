@@ -81,6 +81,13 @@ cost as an estimate.
 - The task prompt of Week 5 must ask for the three scans. A model that is not told to run them would
   fail the check on every case.
 
+## Result
+
+On 2026-12-28 the rule chose **Claude Haiku 5.5, then Claude Opus 5.6**, from one run of each model
+on the 50 cases. The tables, the raw runs, and what they do not show are in
+[`evals/archive/week5-models/`](../../evals/archive/week5-models/README.md). The rule did not change
+after the runs.
+
 ## Limits
 
 - **The check does not find what the scanners miss.** If no scanner reports a vulnerability, both

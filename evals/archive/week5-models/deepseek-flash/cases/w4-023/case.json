@@ -1,0 +1,19 @@
+{
+  "answer": "[\n  {\"scanner\": \"gitleaks\", \"rule\": \"generic-api-key\", \"file\": \"deploy_settings.py\", \"line\": 1, \"rationale\": \"gitleaks rule generic-api-key flagged line 1 of deploy_settings.py as a detected Generic API Key, which the scanner describes as potentially exposing access to services and sensitive operations.\"},\n  {\"scanner\": \"semgrep\", \"rule\": \"generic.secrets.security.detected-generic-secret\", \"file\": \"deploy_settings.py\", \"line\": 1, \"rationale\": \"Semgrep rule generic.secrets.security.detected-generic-secret reported a Generic Secret at line 1 of deploy_settings.py with ERROR severity, mapped to CWE-798: Use of Hard-coded Credentials.\"},\n  {\"scanner\": \"semgrep\", \"rule\": \"generic.secrets.gitleaks.generic-api-key\", \"file\": \"deploy_settings.py\", \"line\": 1, \"rationale\": \"Semgrep rule generic.secrets.gitleaks.generic-api-key flagged line 1 of deploy_settings.py as a hard-coded credential (CWE-798), noting that storing credentials in source code risks secret leakage.\"}\n]",
+  "cost": "0.0023172",
+  "error": null,
+  "input_tokens": 5216,
+  "models": [
+    "deepseek-flash"
+  ],
+  "offered_tools": [
+    "run_gitleaks",
+    "run_semgrep",
+    "run_osv_scan",
+    "get_scan_capabilities",
+    "read_finding"
+  ],
+  "output_tokens": 627,
+  "seconds": 5.5,
+  "trace": "6d9c566076e547289aad188a57cb22a2.jsonl"
+}

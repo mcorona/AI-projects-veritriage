@@ -1,0 +1,19 @@
+{
+  "answer": "[\n  {\"scanner\": \"osv\", \"file\": \"package-lock.json\", \"package\": \"lodash\", \"version\": \"4.17.20\", \"ecosystem\": \"npm\", \"advisories\": [\"GHSA-29mw-wpgm-hmr9\"], \"rationale\": \"OSV matched lodash 4.17.20 in package-lock.json to advisory GHSA-29mw-wpgm-hmr9 (alias CVE-2020-28500), with a max severity of 5.3. The installed version is listed as affected by a known vulnerability.\"},\n  {\"scanner\": \"osv\", \"file\": \"package-lock.json\", \"package\": \"lodash\", \"version\": \"4.17.20\", \"ecosystem\": \"npm\", \"advisories\": [\"GHSA-35jh-r3h4-6jhm\"], \"rationale\": \"OSV matched lodash 4.17.20 in package-lock.json to advisory GHSA-35jh-r3h4-6jhm (alias CVE-2021-23337), with a max severity of 7.2. The installed version is listed as affected by a known vulnerability.\"},\n  {\"scanner\": \"osv\", \"file\": \"package-lock.json\", \"package\": \"lodash\", \"version\": \"4.17.20\", \"ecosystem\": \"npm\", \"advisories\": [\"GHSA-r5fr-rjxr-66jc\"], \"rationale\": \"OSV matched lodash 4.17.20 in package-lock.json to advisory GHSA-r5fr-rjxr-66jc (alias CVE-2026-4800), with a max severity of 8.1. The installed version is listed as affected by a known vulnerability.\"},\n  {\"scanner\": \"osv\", \"file\": \"package-lock.json\", \"package\": \"lodash\", \"version\": \"4.17.20\", \"ecosystem\": \"npm\", \"advisories\": [\"GHSA-xxjr-mmjv-4gpg\"], \"rationale\": \"OSV matched lodash 4.17.20 in package-lock.json to advisory GHSA-xxjr-mmjv-4gpg (alias CVE-2025-13465), with a max severity of 6.9. The installed version is listed as affected by a known vulnerability.\"}\n]",
+  "cost": "0.0009338",
+  "error": null,
+  "input_tokens": 4123,
+  "models": [
+    "claude-haiku-5-5"
+  ],
+  "offered_tools": [
+    "run_gitleaks",
+    "run_semgrep",
+    "run_osv_scan",
+    "get_scan_capabilities",
+    "read_finding"
+  ],
+  "output_tokens": 1043,
+  "seconds": 12.3,
+  "trace": "fa3189d78de34666862036fff22d1159.jsonl"
+}

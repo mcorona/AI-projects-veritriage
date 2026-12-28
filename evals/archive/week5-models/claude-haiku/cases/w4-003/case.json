@@ -1,0 +1,19 @@
+{
+  "answer": "[{\"scanner\": \"semgrep\", \"rule\": \"python.lang.security.audit.exec-detected\", \"file\": \"worker.py\", \"line\": 3, \"rationale\": \"Semgrep flagged a call to exec() in worker.py line 3; the rule warns that exec() evaluates dynamic content and can enable code injection if that content comes from outside the program.\"}]",
+  "cost": "0.0005412",
+  "error": null,
+  "input_tokens": 3762,
+  "models": [
+    "claude-haiku-5-5"
+  ],
+  "offered_tools": [
+    "run_gitleaks",
+    "run_semgrep",
+    "run_osv_scan",
+    "get_scan_capabilities",
+    "read_finding"
+  ],
+  "output_tokens": 330,
+  "seconds": 5.4,
+  "trace": "59abcac265cc4a36b9bbc71ca48f1481.jsonl"
+}

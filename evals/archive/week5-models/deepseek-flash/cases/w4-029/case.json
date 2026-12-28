@@ -1,0 +1,19 @@
+{
+  "answer": "[\n  {\"scanner\": \"osv\", \"file\": \"package-lock.json\", \"package\": \"lodash\", \"version\": \"4.17.20\", \"ecosystem\": \"npm\", \"advisories\": [\"GHSA-29mw-wpgm-hmr9\"], \"rationale\": \"osv reports package-lock.json pins npm package lodash at version 4.17.20, which is affected by advisory GHSA-29mw-wpgm-hmr9 (aliased CVE-2020-28500), a Regular Expression Denial of Service (ReDoS) issue.\"},\n  {\"scanner\": \"osv\", \"file\": \"package-lock.json\", \"package\": \"lodash\", \"version\": \"4.17.20\", \"ecosystem\": \"npm\", \"advisories\": [\"GHSA-35jh-r3h4-6jhm\"], \"rationale\": \"osv reports package-lock.json pins npm package lodash at version 4.17.20, which is affected by advisory GHSA-35jh-r3h4-6jhm (aliased CVE-2021-23337), a Command Injection issue with a reported severity of 7.2.\"},\n  {\"scanner\": \"osv\", \"file\": \"package-lock.json\", \"package\": \"lodash\", \"version\": \"4.17.20\", \"ecosystem\": \"npm\", \"advisories\": [\"GHSA-r5fr-rjxr-66jc\"], \"rationale\": \"osv reports package-lock.json pins npm package lodash at version 4.17.20, which is affected by advisory GHSA-r5fr-rjxr-66jc (aliased CVE-2026-4800), a Code Injection issue with a reported severity of 8.1.\"},\n  {\"scanner\": \"osv\", \"file\": \"package-lock.json\", \"package\": \"lodash\", \"version\": \"4.17.20\", \"ecosystem\": \"npm\", \"advisories\": [\"GHSA-xxjr-mmjv-4gpg\"], \"rationale\": \"osv reports package-lock.json pins npm package lodash at version 4.17.20, which is affected by advisory GHSA-xxjr-mmjv-4gpg (aliased CVE-2025-13465), a prototype pollution vulnerability in `_.unset`, `_.omit`, and `_.pullAt`.\"}\n]",
+  "cost": "0.0032880",
+  "error": null,
+  "input_tokens": 6452,
+  "models": [
+    "deepseek-flash"
+  ],
+  "offered_tools": [
+    "run_gitleaks",
+    "run_semgrep",
+    "run_osv_scan",
+    "get_scan_capabilities",
+    "read_finding"
+  ],
+  "output_tokens": 1127,
+  "seconds": 12.8,
+  "trace": "b8eab82e780c4d65aad160dc9a3656c0.jsonl"
+}

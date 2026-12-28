@@ -1,0 +1,19 @@
+{
+  "answer": "[\n  {\"scanner\": \"osv\", \"file\": \"package-lock.json\", \"package\": \"jquery\", \"version\": \"3.4.1\", \"ecosystem\": \"npm\", \"advisories\": [\"GHSA-gxr4-xjj5-5px2\"], \"rationale\": \"The OSV scan flagged jquery 3.4.1 in package-lock.json for advisory GHSA-gxr4-xjj5-5px2 (aliases CVE-2020-11022, GHSA-gxr4-xjj5-5px2, max severity 6.9).\"},\n  {\"scanner\": \"osv\", \"file\": \"package-lock.json\", \"package\": \"jquery\", \"version\": \"3.4.1\", \"ecosystem\": \"npm\", \"advisories\": [\"GHSA-jpcq-cgw6-v4j6\"], \"rationale\": \"The OSV scan flagged jquery 3.4.1 in package-lock.json for advisory GHSA-jpcq-cgw6-v4j6 (aliases CVE-2020-11023, GHSA-jpcq-cgw6-v4j6, max severity 6.9).\"}\n]",
+  "cost": "0.00070860",
+  "error": null,
+  "input_tokens": 2593,
+  "models": [
+    "qwen/qwen4-35b-a3b"
+  ],
+  "offered_tools": [
+    "run_gitleaks",
+    "run_semgrep",
+    "run_osv_scan",
+    "get_scan_capabilities",
+    "read_finding"
+  ],
+  "output_tokens": 552,
+  "seconds": 10.8,
+  "trace": "59b3832941924166b73e391490e5de5f.jsonl"
+}
