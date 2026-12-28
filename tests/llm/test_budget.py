@@ -19,7 +19,7 @@ from veritriage.llm.budget import (
     BudgetError,
     open_paid_client,
 )
-from veritriage.llm.client import Message, ModelError, Reply, ToolSpec, Usage
+from veritriage.llm.client import Message, ModelError, Reply, ToolSpec, UnfinishedReply, Usage
 from veritriage.llm.profiles import ResolvedProfile, load_profiles, resolve
 
 KEY = "sk-ant-test-KEY-123"
@@ -314,6 +314,64 @@ def test_replayed_thinking_is_reserved_at_the_length_it_was_billed(tmp_path):
     ]
 
     assert two - one > Decimal("0.008192")  # 4,096 more input tokens at $2 per million
+
+
+def cut_off(url: str, headers: dict[str, str], body: bytes, timeout_s: float):
+    usage = {"input_tokens": 1_000, "output_tokens": 100}
+    return 200, json.dumps({"stop_reason": "max_tokens", "content": [], "usage": usage}).encode()
+
+
+def test_a_reply_cut_by_the_model_is_charged_at_its_real_cost(tmp_path):
+    with open_paid_client(profile(), tmp_path / "spend", CAP, transport=cut_off) as client:
+        with pytest.raises(UnfinishedReply):
+            client.complete(QUESTION, [])
+        assert client.spent == Decimal("0.003")  # 1,000 at $2 and 100 at $10 per million
+
+
+def test_thinking_without_a_token_count_keeps_the_worst_case(tmp_path):
+    def uncounted(url: str, headers: dict[str, str], body: bytes, timeout_s: float):
+        message = {"role": "assistant", "content": "x", "reasoning_content": "private"}
+        choice = {"message": message, "finish_reason": "stop"}
+        return 200, json.dumps({"choices": [choice]}).encode()
+
+    with open_paid_client(
+        profile("deepseek-flash"), tmp_path / "spend", CAP, transport=uncounted
+    ) as client:
+        assert client.complete(QUESTION, []).reasoning == "private"
+        assert client.spent > Decimal("0.0049")  # 4,096 output tokens at $1.20 per million
+
+
+def test_replayed_thinking_reserves_what_it_was_billed_and_not_the_limit(tmp_path):
+    """Haiku refuses prompts past 100,000 tokens, so a loose bound would block a normal run."""
+    bodies = []
+
+    def thinking(url: str, headers: dict[str, str], body: bytes, timeout_s: float):
+        bodies.append(body)
+        block = {"type": "thinking", "thinking": f"step {len(bodies)}", "signature": "s"}
+        reply = {
+            "content": [block],
+            "stop_reason": "end_turn",
+            "usage": {"input_tokens": 500, "output_tokens": 300},
+        }
+        return 200, json.dumps(reply).encode()
+
+    conversation = list(QUESTION)
+    with open_paid_client(
+        profile("claude-haiku"), tmp_path / "spend", CAP, max_tokens=8_192, transport=thinking
+    ) as client:
+        for _ in range(20):
+            reply = client.complete(conversation, [])
+            turn = Message(role="assistant", content=reply.text, reasoning=reply.reasoning)
+            conversation += [turn, *QUESTION]
+    assert len(bodies) == 20
+
+    reserved = [
+        Decimal(entry["usd"])
+        for entry in map(json.loads, (tmp_path / "spend").read_text().splitlines())
+        if "input_tokens" not in entry
+    ]
+    extra = Decimal(len(bodies[-1]) - len(bodies[0]) + 19 * 300)
+    assert reserved[-1] - reserved[0] == extra * Decimal("0.10") / 1_000_000
 
 
 def test_a_prompt_beyond_the_priced_length_is_refused(tmp_path):

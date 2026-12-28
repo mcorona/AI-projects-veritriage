@@ -13,7 +13,15 @@ from typing import Any
 import pytest
 
 from veritriage.llm.anthropic import API_VERSION, AnthropicClient
-from veritriage.llm.client import Message, ModelError, Reply, ToolCall, ToolSpec, Usage
+from veritriage.llm.client import (
+    Message,
+    ModelError,
+    Reply,
+    ToolCall,
+    ToolSpec,
+    UnfinishedReply,
+    Usage,
+)
 from veritriage.llm.profiles import ResolvedProfile, load_profiles, resolve
 from veritriage.llm.transport import MAX_RESPONSE_BYTES, default_transport
 
@@ -417,6 +425,22 @@ def test_accepts_replies_that_finished(stop_reason):
 def test_refuses_replies_that_did_not_finish(stop_reason):
     with pytest.raises(ModelError, match="did not finish"):
         client_for(reply_body(stop_reason=stop_reason)).complete(QUESTION, [])
+
+
+def test_a_reply_cut_by_the_model_says_what_it_cost():
+    body = reply_body(
+        stop_reason="max_tokens", model="claude-x", usage={"input_tokens": 7, "output_tokens": 9}
+    )
+
+    with pytest.raises(UnfinishedReply) as cut:
+        client_for(body).complete(QUESTION, [])
+    assert (cut.value.usage, cut.value.model) == (Usage(7, 9), "claude-x")
+
+
+def test_an_unknown_reason_is_not_blamed_on_the_model():
+    with pytest.raises(ModelError) as failure:
+        client_for(reply_body(stop_reason="a_future_reason")).complete(QUESTION, [])
+    assert not isinstance(failure.value, UnfinishedReply)
 
 
 def test_skips_thinking_blocks_and_keeps_them_out_of_the_text():

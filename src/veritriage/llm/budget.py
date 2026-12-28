@@ -28,7 +28,7 @@ from urllib.parse import urlsplit
 from uuid import uuid4
 
 from veritriage.llm.anthropic import DEFAULT_MAX_TOKENS, AnthropicClient
-from veritriage.llm.client import Message, Reply, ToolSpec, Usage
+from veritriage.llm.client import Message, Reply, ToolSpec, UnfinishedReply, Usage
 from veritriage.llm.openai_compat import OpenAICompatClient
 from veritriage.llm.profiles import ResolvedProfile
 from veritriage.llm.transport import Transport, default_transport
@@ -142,6 +142,7 @@ class CappedClient:
         self._price = price
         self._cap = cap
         self._one_call = threading.Lock()
+        self._thinking: dict[str, int] = {}  # the reasoning of each reply, and its output tokens
 
     @property
     def spent(self) -> Decimal:
@@ -160,20 +161,32 @@ class CappedClient:
                 )
             call = str(uuid4())
             self._ledger.write(call, worst_case)
-            reply = self._client.complete(messages, tools)
-            # No real call has an empty prompt, so a bill without input tokens is not believed.
-            if reply.usage is not None and reply.usage.input_tokens > 0:
-                cost = self._price.cost(reply.usage)
-                self._ledger.write(call, cost, **asdict(reply.usage))
-                self._ledger.require_usable()
+            try:
+                reply = self._client.complete(messages, tools)
+            except UnfinishedReply as cut:
+                self._settle(call, cut.usage)
+                raise
+            self._settle(call, reply.usage)
+            if reply.reasoning is not None and reply.usage is not None:
+                self._thinking[reply.reasoning] = reply.usage.output_tokens
             return reply
+
+    def _settle(self, call: str, usage: Usage | None) -> None:
+        """Replace the worst case with the real cost, when the provider reported one."""
+        # No real call has an empty prompt, so a bill without input tokens is not believed.
+        if usage is not None and usage.input_tokens > 0:
+            self._ledger.write(call, self._price.cost(usage), **asdict(usage))
+            self._ledger.require_usable()
 
     def _worst_case(self, messages: Sequence[Message], tools: Sequence[ToolSpec]) -> Decimal:
         most_input = len(self._client.request_body(messages, tools)) + HIDDEN_INPUT_TOKENS
-        # Replayed thinking is billed at its full length, which its blocks do not show. It was the
-        # output of an earlier call, so the output limit bounds it.
-        replayed = sum(message.reasoning is not None for message in messages)
-        most_input += replayed * self._client.max_tokens
+        # Replayed thinking is billed at its full length, which its blocks do not show. It was part
+        # of the output of an earlier call, so that output bounds it, or the limit if it is unknown.
+        most_input += sum(
+            self._thinking.get(message.reasoning, self._client.max_tokens)
+            for message in messages
+            if message.reasoning is not None
+        )
         if most_input > self._price.longest_prompt:
             raise BudgetError("the prompt may be longer than its price allows")
         return self._price.cost(Usage(most_input, self._client.max_tokens))
