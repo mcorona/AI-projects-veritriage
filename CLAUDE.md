@@ -66,40 +66,6 @@ The author is learning by building. In lab weeks:
   they are measured, and the README says so.
 - The author starts Claude Code with the `claude-pro` launcher, which routes through misAIPower.
 
-## Commands
-
-```bash
-make setup             # uv sync, a local .env, the sandbox image, and the doctor report
-make doctor            # what is installed, what is missing, which model endpoints are up
-make test              # uv run pytest
-make lint              # ruff check and ruff format --check
-make format            # apply ruff formatting and safe fixes
-make curriculum        # regenerate the syllabus, the radar, and the README progress table
-make curriculum-check  # fail if a generated file drifts from curriculum.yaml
-make review            # radar entries past their review date
-make sandbox-build     # build the sandbox image
-make sandbox-check     # verify every isolation property from inside the sandbox
-make sandbox-shell     # a shell in the sandbox with this repository mounted read-only
-```
-
-## Repository map
-
-| Path | Purpose |
-|---|---|
-| `src/veritriage/agent/` | The agents: the Phase 0 loop, then the five roles of Phase 2 |
-| `src/veritriage/tools/` | Tools the agents call; anything touching untrusted content runs in the sandbox |
-| `src/veritriage/llm/` | Model access; the only place a provider SDK may be imported |
-| `src/veritriage/trace.py` | The trace recorder every later phase reads |
-| `sandbox/` | The isolation boundary and its self-check |
-| `config/` | Model profiles and their data policies |
-| `evals/` | Labeled cases, graders, and stored runs (Phase 1) |
-| `redteam/` | Reproducible attacks and their results (Phase 3) |
-| `specs/` | TLA+, Cedar, Dafny, and LTL specifications (Phase 4) |
-| `fixtures/` | Synthetic repositories, some intentionally vulnerable |
-| `curriculum/` | The program, its radar, and the YAML they come from |
-| `.claude/` | Claude Code settings and the daily slash commands |
-| `docs/` | Assurance case, threat model, global landscape, ADRs, journal, templates |
-
 ## Conventions
 
 - **Tests mirror the source.** A module `src/veritriage/x/y.py` has its tests in `tests/test_y.py`

@@ -75,6 +75,18 @@ class Reply:
     model: str | None = None
 
 
+class UnfinishedReply(ModelError):
+    """The model itself stopped early: at its output limit, at its context limit, or by refusing.
+
+    Any other `ModelError` is a failure of the endpoint or of the adapter, not of the model.
+    """
+
+    def __init__(self, reason: str, usage: Usage | None, model: str | None) -> None:
+        super().__init__(f"the model reply did not finish: {reason}")
+        self.usage = usage
+        self.model = model
+
+
 def text_or_none(value: Any) -> str | None:
     """An optional reply field: anything but a string counts as absent."""
     return value if isinstance(value, str) else None

@@ -16,6 +16,7 @@ from veritriage.llm.client import (
     Reply,
     ToolCall,
     ToolSpec,
+    UnfinishedReply,
     Usage,
     text_or_none,
 )
@@ -32,7 +33,8 @@ __all__ = ["MAX_RESPONSE_BYTES", "OpenAICompatClient"]
 
 # https://api-docs.deepseek.com/api/create-chat-completion
 FINISHED = ("stop", "tool_calls")
-UNFINISHED = ("length", "content_filter", "insufficient_system_resource", "aborted")
+UNFINISHED = ("length", "content_filter")
+INTERRUPTED = ("insufficient_system_resource", "aborted")  # by the provider, not by the model
 
 
 class OpenAICompatClient:
@@ -127,20 +129,23 @@ def _parse(raw: bytes, *, must_say_finished: bool) -> Reply:
         text = message.get("content") or ""
     except (ValueError, KeyError, IndexError, TypeError, AttributeError):
         raise ModelError("the model reply does not have the expected shape") from None
-    _require_finished(choice.get("finish_reason"), must_say_finished)
+    reason, usage, model = choice.get("finish_reason"), _usage(counts), body.get("model")
+    if reason in UNFINISHED:
+        raise UnfinishedReply(reason, usage, text_or_none(model))
+    _require_known_end(reason, must_say_finished)
     return Reply(
         text=str(text),
         tool_calls=tool_calls,
         total_tokens=total_tokens,
-        usage=_usage(counts),
+        usage=usage,
         reasoning=text_or_none(message.get("reasoning_content")),
-        model=text_or_none(body.get("model")),
+        model=text_or_none(model),
     )
 
 
-def _require_finished(reason: Any, must_say_finished: bool) -> None:
+def _require_known_end(reason: Any, must_say_finished: bool) -> None:
     """Refuse a cut-off reply. Local servers may give no reason or their own; a paid API may not."""
-    if reason in UNFINISHED:
+    if reason in INTERRUPTED:
         raise ModelError(f"the model reply did not finish: {reason}")
     if must_say_finished and reason not in FINISHED:
         raise ModelError("the model reply did not finish for a known reason")

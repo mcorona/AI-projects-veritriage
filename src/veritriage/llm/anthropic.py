@@ -20,6 +20,7 @@ from veritriage.llm.client import (
     Reply,
     ToolCall,
     ToolSpec,
+    UnfinishedReply,
     Usage,
     text_or_none,
 )
@@ -178,8 +179,12 @@ def _append_tool_result(wire: list[dict[str, Any]], message: Message) -> None:
 
 def _parse(raw: bytes) -> Reply:
     body = _decoded(raw, dict)
-    _require_finished(body.get("stop_reason"))
+    stop_reason, model = body.get("stop_reason"), text_or_none(body.get("model"))
+    if stop_reason not in (*FINISHED, *UNFINISHED):
+        raise ModelError("the model reply did not finish: unknown stop reason")
     usage = _usage(_typed(body.get("usage"), dict))
+    if stop_reason in UNFINISHED:  # its content is partial, whatever it looks like
+        raise UnfinishedReply(stop_reason, usage, model)
     content = _typed(body.get("content"), list)
     text, calls = _read_content(content)
     has_thinking = any(block["type"] in THINKING for block in content)
@@ -189,7 +194,7 @@ def _parse(raw: bytes) -> Reply:
         total_tokens=usage.input_tokens + usage.output_tokens,
         usage=usage,
         reasoning=json.dumps(content) if has_thinking else None,
-        model=text_or_none(body.get("model")),
+        model=model,
     )
 
 
@@ -209,14 +214,6 @@ def _typed[T](value: Any, kind: type[T]) -> T:
     if type(value) is not kind:
         raise _shape_error()
     return value
-
-
-def _require_finished(stop_reason: Any) -> None:
-    """Refuse a cut-off or refused reply: its content is partial, whatever it looks like."""
-    if stop_reason in FINISHED:
-        return
-    reason = stop_reason if stop_reason in UNFINISHED else "unknown stop reason"
-    raise ModelError(f"the model reply did not finish: {reason}")
 
 
 def _usage(usage: dict[str, Any]) -> Usage:

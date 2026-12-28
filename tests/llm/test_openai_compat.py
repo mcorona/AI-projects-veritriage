@@ -12,7 +12,15 @@ from typing import Any
 
 import pytest
 
-from veritriage.llm.client import Message, ModelError, Reply, ToolCall, ToolSpec, Usage
+from veritriage.llm.client import (
+    Message,
+    ModelError,
+    Reply,
+    ToolCall,
+    ToolSpec,
+    UnfinishedReply,
+    Usage,
+)
 from veritriage.llm.openai_compat import MAX_RESPONSE_BYTES, OpenAICompatClient
 from veritriage.llm.profiles import ResolvedProfile, load_profiles, resolve
 
@@ -296,6 +304,26 @@ def test_refuses_a_reply_that_did_not_finish(reason):
 
     with pytest.raises(ModelError, match=f"did not finish: {reason}"):
         answered(choices=[choice]).complete(QUESTION, [])
+
+
+@pytest.mark.parametrize(
+    ("reason", "is_the_model"),
+    [
+        ("length", True),
+        ("content_filter", True),
+        ("insufficient_system_resource", False),
+        ("aborted", False),
+    ],
+)
+def test_only_the_model_is_blamed_for_what_the_model_did(reason, is_the_model):
+    choice = {"message": {"role": "assistant", "content": "partial"}, "finish_reason": reason}
+    usage = {"prompt_tokens": 7, "completion_tokens": 9}
+
+    with pytest.raises(ModelError) as failure:
+        answered(choices=[choice], usage=usage, model="m-1").complete(QUESTION, [])
+    assert isinstance(failure.value, UnfinishedReply) == is_the_model
+    if is_the_model:
+        assert (failure.value.usage, failure.value.model) == (Usage(7, 9), "m-1")
 
 
 def test_sends_reasoning_back_and_keeps_it_out_of_the_answer():
