@@ -75,11 +75,18 @@ Done by 2026-12-27:
 - **The name of Qwen on the gateway**, recorded above.
 - **The routing rule**, in [ADR-013](ADR-013-routing-rule.md).
 
-Still missing:
+Done on 2026-12-28:
 
-- **A task prompt that asks for a `rationale`.** The current prompt forbids extra keys (ADR-009).
-  The prompt is the same for the four models and is frozen before the first run.
-- **The check and the runner** that ADR-013 needs.
+- **A task prompt that asks for a `rationale`**, in
+  [`evals/prompts/week5-task.md`](../../evals/prompts/week5-task.md). Claude drafted it and the
+  author approved it. It is the same for the four models and it is frozen when the first one runs.
+- **The runner**, in `scripts/week5_compare.py`. It stores the settings of each run and refuses to
+  compare models that ran under different ones.
+
+The settings are the same for the four models: at most 12 steps and 120,000 tokens for each case,
+at most 8,192 output tokens for each call with reasoning included, and the default effort of each
+provider. A reply that the model cuts short counts against that model. A failure of the network, the
+provider, or the sandbox does not: the case runs again, and its cost includes the failed attempt.
 
 ## Consequences
 
