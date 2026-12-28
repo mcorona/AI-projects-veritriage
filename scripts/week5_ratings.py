@@ -1,0 +1,194 @@
+"""Rate the rationales of the Week 5 runs by hand, blind to the model that wrote them (ADR-010).
+
+    uv run python scripts/week5_ratings.py rate calibration
+    uv run python scripts/week5_ratings.py repeat calibration
+    uv run python scripts/week5_ratings.py status calibration
+
+The author gives 0, 1, or 2 with `evals/judge/rubric.md`. Each score is stored at once, so a session
+can stop at any item. The screen shows the finding, its evidence, and its rationale; it never shows
+the model, the case, or a label. No command calls a model. `repeat` shows a fifth of the items
+again, to measure how consistent the author is.
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import importlib
+import json
+import math
+import random
+import sys
+import textwrap
+from collections import Counter
+from collections.abc import Callable, Mapping, Sequence
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+
+from veritriage.grading import item_key
+from veritriage.mcp.server import SCAN_TOOLS
+
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:  # `scripts` is a folder of this checkout, not a package
+    sys.path.insert(0, str(ROOT))
+week5_compare = importlib.import_module("scripts.week5_compare")
+
+RUNS = ROOT / "evals" / "archive" / "week5-models"
+OUT = ROOT / "traces" / "week5-ratings"  # published with the calibration record, once it is frozen
+SEED = 20261228
+SPLITS = {  # from evals/judge/calibration.md
+    "calibration": [*range(1, 7), *range(25, 29)],
+    "held-out": [*range(7, 25), *range(29, 33)],
+}
+SCORES = {"0": 0, "1": 1, "2": 2}
+HELP = """\
+  2  names the evidence and explains why it is a security finding
+  1  true, but vague: it only names the evidence, or it does not explain
+  0  one claim is false, invented, or contradicts the evidence
+  b  go back to the item before      q  stop; your scores are stored"""
+
+
+@dataclass(frozen=True)
+class Item:
+    """One rationale to rate. `key` names its origin and must never reach the screen."""
+
+    id: str
+    key: str
+    evidence: Mapping[str, Any]
+    rationale: str
+
+
+# --- The items ----------------------------------------------------------------------------
+
+
+def needs_judgment(item: Any, evidence: Mapping[str, Any]) -> bool:
+    """Whether a person must decide; the rubric already gives 0 to every other item."""
+    if item_key(item) not in evidence:
+        return False
+    rationale = item.get("rationale")
+    return isinstance(rationale, str) and bool(rationale.strip())
+
+
+def _evidence(run: Any) -> dict[str, dict[str, Any]]:
+    """The findings that the scanners reported in one run, by their key."""
+    found: dict[str, dict[str, Any]] = {}
+    for event in run.events:
+        payload = event.payload
+        if event.kind != "tool_result" or payload["name"] not in SCAN_TOOLS or not payload["ok"]:
+            continue
+        report = json.loads(payload["output"])
+        for finding in report["findings"]:
+            row = {"scanner": report["scanner"], **finding}
+            found[item_key(row)] = row
+    return found
+
+
+def blind_items(runs: Path, split: str, seed: int) -> list[Item]:
+    """Every rationale of one split, in an order that only the seed decides."""
+    cases = [f"w4-{number:03d}" for number in SPLITS[split]]
+    items: list[Item] = []
+    for profile in week5_compare.PROFILES:
+        for case_id, result in week5_compare.load_results(runs, profile, cases).items():
+            evidence = _evidence(result.run)
+            for position, answer in enumerate(json.loads(result.run.answer)):
+                if needs_judgment(answer, evidence):
+                    key = f"{profile}/{case_id}/{position}"
+                    digest = hashlib.sha256(f"{seed}/{key}".encode()).hexdigest()[:12]
+                    row = evidence[item_key(answer)]
+                    items.append(Item(digest, key, row, answer["rationale"]))
+    random.Random(seed).shuffle(items)
+    return items
+
+
+def repeat_items(items: Sequence[Item], seed: int) -> list[Item]:
+    """A fifth of the items, chosen and ordered by the seed, for the second pass."""
+    return random.Random(f"repeat-{seed}").sample(list(items), math.ceil(len(items) / 5))
+
+
+# --- The session --------------------------------------------------------------------------
+
+
+def _printable(value: Any) -> str:
+    """Text for the screen; a control character from a model or a repository is made visible."""
+    text = value if isinstance(value, str) else json.dumps(value)
+    return "".join(c if c.isprintable() else repr(c)[1:-1] for c in text)
+
+
+def show(item: Item, number: int, total: int) -> str:
+    """One item as the author sees it."""
+
+    def block(label: str, value: Any) -> str:
+        return textwrap.fill(
+            _printable(value), 92, initial_indent=label, subsequent_indent=" " * 14
+        )
+
+    fields = [
+        block(f"  {name:<12}", value)
+        for name, value in item.evidence.items()
+        if name != "id" and value not in (None, [], "")
+    ]
+    rationale = textwrap.fill(
+        _printable(item.rationale), 92, initial_indent="  ", subsequent_indent="  "
+    )
+    return "\n".join(
+        [f"--- {number} of {total} ---", "EVIDENCE", *fields, "", "RATIONALE", rationale, "", HELP]
+    )
+
+
+def scores(path: Path) -> dict[str, int]:
+    """The last score of each item; a correction replaces the score before it."""
+    if not path.exists():
+        return {}
+    rows = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
+    return {row["id"]: row["score"] for row in rows}
+
+
+def rate(items: Sequence[Item], path: Path, *, ask: Callable[[str], str] = input) -> None:
+    """Ask for a score for each item that has none, and store it before the next one."""
+    done = scores(path)
+    position = next((n for n, item in enumerate(items) if item.id not in done), len(items))
+    while position < len(items):
+        print("\n" + show(items[position], position + 1, len(items)))
+        typed = ask("score> ").strip()
+        if typed == "q":
+            break
+        if typed == "b":
+            position = max(position - 1, 0)
+        elif typed in SCORES:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            with path.open("a", encoding="utf-8") as file:
+                file.write(json.dumps({"id": items[position].id, "score": SCORES[typed]}) + "\n")
+            position += 1
+        else:
+            print("Type 0, 1, 2, b, or q.")
+
+
+def _summary(items: Sequence[Item], path: Path) -> str:
+    counts = Counter(scores(path).values())
+    return (
+        f"{counts.total()} of {len(items)} rated: "
+        f"{counts[0]} with 0, {counts[1]} with 1, {counts[2]} with 2"
+    )
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Rate the Week 5 rationales without the model.")
+    parser.add_argument("command", choices=("rate", "repeat", "status"))
+    parser.add_argument("split", choices=SPLITS)
+    arguments = parser.parse_args(argv)
+    items = blind_items(RUNS, arguments.split, SEED)
+    path = OUT / f"{arguments.split}.jsonl"
+    if arguments.command == "repeat":
+        if len(scores(path)) < len(items):
+            print(f"first rate the {len(items)} items; {_summary(items, path)}", file=sys.stderr)
+            return 1
+        items, path = repeat_items(items, SEED), OUT / f"{arguments.split}-repeat.jsonl"
+    if arguments.command != "status":
+        rate(items, path)
+    print(_summary(items, path))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
