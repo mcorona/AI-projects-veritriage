@@ -41,12 +41,16 @@ SPLITS = {  # from evals/judge/calibration.md
     "calibration": [*range(1, 7), *range(25, 29)],
     "held-out": [*range(7, 25), *range(29, 33)],
 }
+SAMPLE = {"calibration": 24, "held-out": 60}  # fixed on 2026-12-28, before any judge call
 SCORES = {"0": 0, "1": 1, "2": 2}
 HELP = """\
-  2  names the evidence and explains why it is a security finding
-  1  true, but vague: it only names the evidence, or it does not explain
-  0  one claim is false, invented, or contradicts the evidence
-  b  go back to the item before      q  stop; your scores are stored"""
+  2  nombra la evidencia y explica por que es un problema
+     names the evidence and explains why it is a security finding
+  1  es cierto pero vago: solo nombra la evidencia, o no explica
+     true, but vague: it only names the evidence, or it does not explain
+  0  algo falso, inventado, o que contradice la evidencia
+     one claim is false, invented, or contradicts the evidence
+  b  regresar a la anterior / go back      q  parar y guardar / stop and save"""
 
 
 @dataclass(frozen=True)
@@ -70,7 +74,7 @@ def needs_judgment(item: Any, evidence: Mapping[str, Any]) -> bool:
     return isinstance(rationale, str) and bool(rationale.strip())
 
 
-def _evidence(run: Any) -> dict[str, dict[str, Any]]:
+def evidence_of(run: Any) -> dict[str, dict[str, Any]]:
     """The findings that the scanners reported in one run, by their key."""
     found: dict[str, dict[str, Any]] = {}
     for event in run.events:
@@ -85,12 +89,17 @@ def _evidence(run: Any) -> dict[str, dict[str, Any]]:
 
 
 def blind_items(runs: Path, split: str, seed: int) -> list[Item]:
-    """Every rationale of one split, in an order that only the seed decides."""
+    """The random sample of one split that the author rates, in an order the seed decides."""
+    return every_item(runs, split, seed)[: SAMPLE[split]]
+
+
+def every_item(runs: Path, split: str, seed: int) -> list[Item]:
+    """Every rationale of one split, shuffled, so its first items are a random sample."""
     cases = [f"w4-{number:03d}" for number in SPLITS[split]]
     items: list[Item] = []
     for profile in week5_compare.PROFILES:
         for case_id, result in week5_compare.load_results(runs, profile, cases).items():
-            evidence = _evidence(result.run)
+            evidence = evidence_of(result.run)
             for position, answer in enumerate(json.loads(result.run.answer)):
                 if needs_judgment(answer, evidence):
                     key = f"{profile}/{case_id}/{position}"
@@ -120,11 +129,11 @@ def show(item: Item, number: int, total: int) -> str:
 
     def block(label: str, value: Any) -> str:
         return textwrap.fill(
-            _printable(value), 92, initial_indent=label, subsequent_indent=" " * 14
+            _printable(value), 92, initial_indent=label, subsequent_indent=" " * 16
         )
 
     fields = [
-        block(f"  {name:<12}", value)
+        block(f"  {name:<14}", value)
         for name, value in item.evidence.items()
         if name != "id" and value not in (None, [], "")
     ]
@@ -132,7 +141,16 @@ def show(item: Item, number: int, total: int) -> str:
         _printable(item.rationale), 92, initial_indent="  ", subsequent_indent="  "
     )
     return "\n".join(
-        [f"--- {number} of {total} ---", "EVIDENCE", *fields, "", "RATIONALE", rationale, "", HELP]
+        [
+            f"--- {number} of {total} ---",
+            "EVIDENCIA / EVIDENCE (la verdad; no la calificas)",
+            *fields,
+            "",
+            "EXPLICACION / RATIONALE (esto es lo que calificas)",
+            rationale,
+            "",
+            HELP,
+        ]
     )
 
 
@@ -161,7 +179,7 @@ def rate(items: Sequence[Item], path: Path, *, ask: Callable[[str], str] = input
                 file.write(json.dumps({"id": items[position].id, "score": SCORES[typed]}) + "\n")
             position += 1
         else:
-            print("Type 0, 1, 2, b, or q.")
+            print("Escribe 0, 1 o 2 (b atras, q parar). / Type 0, 1, 2, b, or q.")
 
 
 def _summary(items: Sequence[Item], path: Path) -> str:

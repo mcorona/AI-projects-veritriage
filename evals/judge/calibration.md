@@ -51,9 +51,11 @@ Counts verified in `evals/cases/week4-benchmark/cases/*/expected.json`. Ranges a
 ## Human-rating procedure
 
 - **Rater:** the author only; no model supplies a rating.
-- **Items:** every natural rationale item in the answers for the split being rated: the 10
-  calibration cases during calibration and the 22 held-out cases during validation. Natural means
+- **Items:** a random sample of the natural rationale items in the answers for the split being
+  rated: 24 from the 10 calibration cases and 60 from the 22 held-out cases (ADR-010). Natural means
   the model's own text, not an anchor or a rewritten explanation.
+- **Practice:** `<n>` ratings made before the author understood the task. They are kept apart and do
+  not count.
 - **Blind sheet:** each row shows an opaque item ID, the item's reported fields, its rationale, and
   the matching scan evidence. It hides labels, expected identities, case family or kind, model or
   profile names, and all judge scores.
