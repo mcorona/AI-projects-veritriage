@@ -80,3 +80,33 @@ before the first run.
 
 Are there enough weak rationales to calibrate the judge? The protocol needs at least four items that
 the author rates 0 or 1. The rationales of these runs look clear, and nobody has rated them yet.
+
+## December 29, 2026
+
+This entry also covers the ratings of December 28.
+
+### Done
+
+- Added a tool to rate the rationales without seeing the model or the case, in
+  [PR #63](https://github.com/mcorona/AI-projects-veritriage/pull/63). Its instructions are in Spanish
+  and English.
+- The author rated 24 rationales of the calibration split on December 28 and rated 5 of them again on
+  December 29. 4 of the 5 got the same score. 14 of the 24 are rated 0 or 1, which answers the open
+  question of December 28 for this split.
+- Wrote the program that runs the judge and compares it with the author. Claude Code built it at the
+  author's request. The judge has not run.
+
+### Did not work, and why
+
+- Rating every rationale was too much for one person: 316 of them, plus the second passes. Before any
+  judge call, the author reduced them to a random sample of 24 and 60.
+  [ADR-010](../adr/ADR-010-paid-judge.md) records the lost precision.
+- The task was not explained well enough at the start. The author had rated 23 rationales before it
+  was fully clear what to rate. Those ratings only help to adjust the judge, and the
+  [calibration record](../../evals/judge/calibration.md) says so.
+- The first version of the judge program allowed a second validation in another folder, and it did not
+  say how many items a failed call had removed. An independent review found both before any paid call.
+
+### Open question
+
+Does the judge agree with the author? The calibration run answers it for the first 24 items.

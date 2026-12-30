@@ -139,12 +139,19 @@ def _charged(out: Path) -> Decimal:
         return Ledger(file, path).spent
 
 
+def is_model(expected: str, reported: str | None) -> bool:
+    """Whether the reported name is the expected model, with any path before it or date after it."""
+    name = re.escape(expected.rsplit("/", 1)[-1])
+    pattern = rf"(.*/)?{name}(-\d{{8}})?"
+    return reported is not None and re.fullmatch(pattern, reported, re.IGNORECASE) is not None
+
+
 class _Meter:
     """Counts the tokens of one case, and stops it when its result would not describe the model."""
 
     def __init__(self, client: ChatClient, expected: str, sandbox: WatchedRunner) -> None:
         self._client = client
-        self._expected = re.compile(rf"(.*/)?{re.escape(expected)}(-\d{{8}})?", re.IGNORECASE)
+        self._expected = expected
         self._sandbox = sandbox
         self.input_tokens = 0
         self.output_tokens = 0
@@ -161,7 +168,7 @@ class _Meter:
         return reply
 
     def _count(self, model: str | None, usage: Usage | None) -> None:
-        if model is None or self._expected.fullmatch(model) is None:
+        if model is None or not is_model(self._expected, model):
             raise RunError(f"another model answered: {model!r}")
         if usage is None:
             raise RunError(f"{model} did not report its input and output tokens")
@@ -213,21 +220,20 @@ class CaseResult:
     interrupted: int
 
 
-def _write_json(path: Path, value: Any) -> None:
+def write_json(path: Path, value: Any) -> None:
     """Replace the file in one step, so a killed run never leaves half a result."""
     partial = path.with_suffix(".partial")
     partial.write_text(json.dumps(value, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     partial.replace(path)
 
 
-def _read_json(path: Path) -> Any:
+def read_json(path: Path) -> Any:
     return json.loads(path.read_text(encoding="utf-8"))
 
 
-def _fix_settings(folder: Path, prompt: str, image: str) -> None:
-    """Store the settings of the comparison, or refuse to continue under different ones."""
-    settings = {
-        "benchmark": _read_json(week4_eval.BENCHMARK / "manifest.json")["version"],
+def _settings(prompt: str, image: str) -> dict[str, Any]:
+    return {
+        "benchmark": read_json(week4_eval.BENCHMARK / "manifest.json")["version"],
         "prompt_sha256": hashlib.sha256(prompt.encode("utf-8")).hexdigest(),
         "max_steps": BUDGET.max_steps,
         "max_tokens": BUDGET.max_tokens,
@@ -236,12 +242,16 @@ def _fix_settings(folder: Path, prompt: str, image: str) -> None:
         "sandbox_image": image,
         "agent_sha256": hashlib.sha256(b"".join(p.read_bytes() for p in AGENT_CODE)).hexdigest(),
     }
+
+
+def fix_settings(folder: Path, settings: Mapping[str, Any]) -> None:
+    """Store the settings of a run, or refuse to continue it under different ones."""
     path = folder / "settings.json"
     if not path.exists():
         folder.mkdir(parents=True, exist_ok=True)
-        _write_json(path, settings)
-    elif _read_json(path) != settings:
-        raise RunError(f"{folder.name} already has cases under other settings; use another --out")
+        write_json(path, settings)
+    elif read_json(path) != settings:
+        raise RunError(f"{folder.name} already has results under other settings; use another --out")
 
 
 def _run_case(case_id: str, folder: Path, client: Any, expected: str, prompt: str, runner: Runner):
@@ -263,7 +273,7 @@ def _run_case(case_id: str, folder: Path, client: Any, expected: str, prompt: st
             stopped = failure  # raised below: the tool session would wrap it in a group
     if stopped is not None:
         lost = [*_lost_costs(folder), str(client.spent - spent)]
-        _write_json(folder / "interrupted.json", lost)
+        write_json(folder / "interrupted.json", lost)
         raise stopped
     record = {
         "answer": answer,
@@ -276,16 +286,16 @@ def _run_case(case_id: str, folder: Path, client: Any, expected: str, prompt: st
         "cost": str(client.spent - spent),
         "seconds": round(time.monotonic() - started, 1),
     }
-    _write_json(folder / "case.json", record)
+    write_json(folder / "case.json", record)
 
 
 def _lost_costs(folder: Path) -> list[str]:
     path = folder / "interrupted.json"
-    return _read_json(path) if path.exists() else []
+    return read_json(path) if path.exists() else []
 
 
 @contextmanager
-def _only_one_run(folder: Path) -> Iterator[None]:
+def only_one_run(folder: Path) -> Iterator[None]:
     with (folder / "lock").open("w") as lock:
         try:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
@@ -306,9 +316,9 @@ def run_profile(
 ) -> None:
     """Run every case that this profile has not finished yet."""
     folder = out / name
-    _fix_settings(folder, prompt, image)
-    expected = load_profiles()[name].model.rsplit("/", 1)[-1]
-    with _only_one_run(folder), open_client() as client:
+    fix_settings(folder, _settings(prompt, image))
+    expected = load_profiles()[name].model
+    with only_one_run(folder), open_client() as client:
         pending = [case for case in cases if not (folder / "cases" / case / "case.json").exists()]
         for number, case_id in enumerate(pending, start=1):
             _run_case(case_id, folder / "cases" / case_id, client, expected, prompt, runner)
@@ -322,7 +332,7 @@ def load_results(out: Path, name: str, cases: Sequence[str]) -> dict[str, CaseRe
         folder = out / name / "cases" / case_id
         if not (folder / "case.json").exists():
             continue
-        record = _read_json(folder / "case.json")
+        record = read_json(folder / "case.json")
         results[case_id] = CaseResult(
             run=benchmark.CaseRun(
                 case_id=case_id,
@@ -367,7 +377,7 @@ def _complete_results(out: Path, cases: Sequence[str]) -> dict[str, dict[str, Ca
     ]
     if missing:
         raise RunError("the comparison is not complete; " + ", ".join(missing))
-    settings = [_read_json(out / name / "settings.json") for name in PROFILES]
+    settings = [read_json(out / name / "settings.json") for name in PROFILES]
     if any(entry != settings[0] for entry in settings):
         raise RunError("the four models did not run under the same settings")
     return results
