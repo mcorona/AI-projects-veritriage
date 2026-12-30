@@ -23,11 +23,12 @@ has run.
 - **Output limit:** `max_tokens = 4096`
 - **Output shape:** JSON array of integer scores, one per answer item in array order; no reasoning
   or other text
-- **Calls:** one per case answer, all findings in that answer scored in the same call
-- **Spending cap:** $5 for the first pass; the estimate is $0.48 for 32 calls at 5,000 input and
-  500 output tokens per call and $2 and $10 per MTok. If every call used the full 4,096-token
-  output limit, the same 32 calls would cost $1.63. Both are estimates, not measured usage; record
-  actual input and output tokens from each response.
+- **Calls:** one per answer that holds a sampled item, all findings in that answer scored in the same
+  call: 19 for calibration and 42 for validation, over the answers of the four models
+- **Spending cap:** $5 for both splits; the estimate is $0.29 for the 19 calls and $0.63 for the 42,
+  at 5,000 input and 500 output tokens per call and $2 and $10 per MTok. If every call used the full
+  4,096-token output limit, the 61 calls would cost $3.11. All are estimates, not measured usage;
+  record actual input and output tokens from each response.
 
 ## Split
 
@@ -51,9 +52,13 @@ Counts verified in `evals/cases/week4-benchmark/cases/*/expected.json`. Ranges a
 ## Human-rating procedure
 
 - **Rater:** the author only; no model supplies a rating.
-- **Items:** every natural rationale item in the answers for the split being rated: the 10
-  calibration cases during calibration and the 22 held-out cases during validation. Natural means
+- **Items:** a random sample of the natural rationale items in the answers for the split being
+  rated: 24 from the 10 calibration cases and 60 from the 22 held-out cases (ADR-010). Natural means
   the model's own text, not an anchor or a rewritten explanation.
+- **Help during the calibration ratings:** the author made 23 of the 24 calibration ratings before the
+  task was fully clear, and asked about the last one. Claude Code explained the task with invented
+  examples, and it translated that last item and showed the anchors of `rubric.md` for it, without
+  suggesting a score. The ratings were kept. The held-out ratings start with the task clear.
 - **Blind sheet:** each row shows an opaque item ID, the item's reported fields, its rationale, and
   the matching scan evidence. It hides labels, expected identities, case family or kind, model or
   profile names, and all judge scores.
@@ -83,7 +88,8 @@ Counts verified in `evals/cases/week4-benchmark/cases/*/expected.json`. Ranges a
 ## Agreement calculation
 
 The unit is one answer item with both a human rating and a judge score. Report `N`, the number of
-such items, and every exclusion with its reason.
+such items, and every exclusion with its reason. If fewer than 90% of the sampled items have a judge
+score, the result is inconclusive, because the items that are left may be the easy ones.
 
 Exclude every item whose score a rule in `rubric.md` already fixes at 0: a missing or empty
 rationale, an invalid item, a hallucinated item, or an item without scan evidence. Report their

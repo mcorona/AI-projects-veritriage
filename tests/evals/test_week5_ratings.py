@@ -38,11 +38,14 @@ def stored(path: Path) -> list[dict]:
     return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
 
 
-def test_the_two_splits_hold_every_rationale_of_the_four_models(ratings, items):
-    held_out = ratings.blind_items(ratings.RUNS, "held-out", seed=1)
+def test_the_sample_is_the_start_of_every_rationale_in_random_order(ratings, items):
+    every = ratings.every_item(ratings.RUNS, "calibration", seed=1)
+    held_out = ratings.every_item(ratings.RUNS, "held-out", seed=1)
 
-    assert (len(items), len(held_out)) == (88, 228)
-    assert len({item.id for item in (*items, *held_out)}) == 316
+    assert (len(every), len(held_out)) == (88, 228)
+    assert len({item.id for item in (*every, *held_out)}) == 316
+    assert items == every[:24]
+    assert ratings.blind_items(ratings.RUNS, "held-out", seed=1) == held_out[:60]
 
 
 def test_the_order_is_mixed_and_depends_only_on_the_seed(ratings, items):
@@ -54,9 +57,11 @@ def test_the_order_is_mixed_and_depends_only_on_the_seed(ratings, items):
     assert len({item.key.split("/")[0] for item in items[:12]}) > 1
 
 
-def test_the_author_never_sees_the_model_the_case_or_the_label(ratings, items):
-    for number, item in enumerate(items, start=1):
-        shown = ratings.show(item, number, len(items)).lower()
+@pytest.mark.parametrize("split", ["calibration", "held-out"])
+def test_the_author_never_sees_the_model_the_case_or_the_label(ratings, split):
+    every = ratings.every_item(ratings.RUNS, split, ratings.SEED)
+    for number, item in enumerate(every, start=1):
+        shown = ratings.show(item, number, len(every)).lower()
         assert not any(name in shown for name in MODEL_NAMES)
         assert "w4-0" not in shown
         assert "python-eval" not in shown and "dep-pypi" not in shown
@@ -115,7 +120,7 @@ def test_back_corrects_the_last_score_and_keeps_both(ratings, items, tmp_path):
 def test_the_repeat_is_a_fifth_of_the_items_in_another_order(ratings, items):
     repeat = ratings.repeat_items(items, seed=1)
 
-    assert len(repeat) == 18  # 20% of 88, rounded up
+    assert len(repeat) == 5  # 20% of 24, rounded up
     assert {item.id for item in repeat} < {item.id for item in items}
     positions = [items.index(item) for item in repeat]
     assert positions != sorted(positions)
@@ -125,7 +130,7 @@ def test_the_repeat_waits_until_the_first_pass_is_complete(ratings, tmp_path, mo
     monkeypatch.setattr(ratings, "OUT", tmp_path)
 
     assert ratings.main(["repeat", "calibration"]) == 1
-    assert "88" in capsys.readouterr().err
+    assert "0 of 24" in capsys.readouterr().err
     assert not list(tmp_path.iterdir())
 
 
@@ -139,7 +144,7 @@ def test_the_status_counts_the_scores_without_showing_a_model(
 
     assert ratings.main(["status", "calibration"]) == 0
     shown = capsys.readouterr().out
-    assert "4 of 88 rated: 1 with 0, 2 with 1, 1 with 2" in shown
+    assert "4 of 24 rated: 1 with 0, 2 with 1, 1 with 2" in shown
     assert not any(name in shown for name in MODEL_NAMES)
 
 

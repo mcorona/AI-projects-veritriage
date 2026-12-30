@@ -52,6 +52,17 @@ Use the `anthropic` profile with model `claude-sonnet-5-6` as the judge for the 
   blind to the judge's scores, using the same 0/1/2 scale. The items are shuffled and a repeat
   subset records consistency; the procedure is in `evals/judge/calibration.md`. A model does not
   supply human ratings.
+- **Sample of the ratings.** On 2026-12-28, before any judge call, the author reduced the ratings to
+  a random sample: 24 of the 88 rationales of the calibration split and 60 of the 228 of the held-out
+  split, plus a second pass over a fifth of each. All of them would be too many for one person to rate
+  with care. The price is precision: at an agreement of 0.80, 60 items give a 95% interval of about
+  10 points on each side, and it is wider in practice because items of one case are not independent.
+  The judge scores only the answers that hold a sampled item: 19 calls for calibration and 42 for
+  validation, over the four models at once. This replaces the call count and the passes below.
+- **Coverage.** Fixed on 2026-12-29, before any judge call: if fewer than 90% of the sampled items
+  have a judge score, the result is inconclusive.
+- **One validation.** The program allows a single held-out run, after a finished calibration with the
+  same settings. It records that run outside its output folder, so another folder cannot repeat it.
 - **Acceptance criterion.** On the held-out natural rationales, exact agreement between the judge
   and the author's blind ratings must be at least 0.80, and at least 75% of items the author rated
   0 or 1 must receive a judge score below 2. If fewer than 4 human-rated 0/1 items exist, report
