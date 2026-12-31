@@ -124,8 +124,17 @@ the estimate.
 - The 3x3 table and low-score share determine acceptance; quadratic weighted kappa is reported as a
   secondary number when defined.
 
+## Calibration result
+
+On 2026-12-30 the judge scored the 24 sampled calibration rationales: 19 calls, $0.173. It gave 2
+to all of them. Against the author's final ratings, exact agreement was 21 of 24 (0.875), above the
+0.80 limit, but the author rated only 3 items 0 or 1, below the minimum of 4, and the judge scored
+none of those low. The outcome is **inconclusive**, not met. No prompt or rubric change was made.
+The frozen record, the ratings, and the three rating attempts are in
+[`evals/archive/week5-judge-calibration/`](../../evals/archive/week5-judge-calibration/judge-calibration.md).
+
 ## Follow-up
 
-Collect the Week 5 answers and the author's blind human ratings; calibrate on the 10 calibration
-cases with allowed prompt revisions; freeze the record; validate once on the 22 held-out cases.
+Rate the 60 sampled held-out rationales and run the validation once. That run decides whether the
+judge is calibrated.
 No paid call runs before the author confirms the run.

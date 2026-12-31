@@ -165,9 +165,14 @@ def scores(path: Path) -> dict[str, int]:
     return {row["id"]: row["score"] for row in rows}
 
 
-def rate(items: Sequence[Item], path: Path, *, ask: Callable[[str], str] = input) -> None:
-    """Ask for a score for each item that has none, and store it before the next one."""
-    done = scores(path)
+def rate(
+    items: Sequence[Item], path: Path, *, ask: Callable[[str], str] = input, force: bool = False
+) -> None:
+    """Ask for a score for each item that has none, and store it before the next one.
+
+    `force` asks again for items that already have a score; the last score of an item counts.
+    """
+    done = {} if force else scores(path)
     position = next((n for n, item in enumerate(items) if item.id not in done), len(items))
     while position < len(items):
         print("\n" + show(items[position], position + 1, len(items)))
@@ -180,34 +185,47 @@ def rate(items: Sequence[Item], path: Path, *, ask: Callable[[str], str] = input
             path.parent.mkdir(parents=True, exist_ok=True)
             with path.open("a", encoding="utf-8") as file:
                 file.write(json.dumps({"id": items[position].id, "score": SCORES[typed]}) + "\n")
+            done[items[position].id] = SCORES[typed]
             position += 1
+            while position < len(items) and items[position].id in done:
+                position += 1  # an item that already has a score is not shown again
         else:
             print("Escribe 0, 1 o 2 (b atrás, q parar). / Type 0, 1, 2, b, or q.")
 
 
-def _summary(items: Sequence[Item], path: Path) -> str:
+def _summary(total: int, path: Path) -> str:
     counts = Counter(scores(path).values())
     return (
-        f"{counts.total()} of {len(items)} rated: "
+        f"{counts.total()} of {total} rated: "
         f"{counts[0]} with 0, {counts[1]} with 1, {counts[2]} with 2"
     )
 
 
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Rate the Week 5 rationales without the model.")
-    parser.add_argument("command", choices=("rate", "repeat", "status"))
+    parser.add_argument("command", choices=("rate", "repeat", "status", "review"))
     parser.add_argument("split", choices=SPLITS)
+    parser.add_argument("keys", nargs="*", help="for review: the items to look at again")
     arguments = parser.parse_args(argv)
-    items = blind_items(RUNS, arguments.split, SEED)
-    path = OUT / f"{arguments.split}.jsonl"
+    all_items = blind_items(RUNS, arguments.split, SEED)
+    items, path = all_items, OUT / f"{arguments.split}.jsonl"
     if arguments.command == "repeat":
         if len(scores(path)) < len(items):
-            print(f"first rate the {len(items)} items; {_summary(items, path)}", file=sys.stderr)
+            print(
+                f"first rate the {len(items)} items; {_summary(len(items), path)}", file=sys.stderr
+            )
             return 1
         items, path = repeat_items(items, SEED), OUT / f"{arguments.split}-repeat.jsonl"
-    if arguments.command != "status":
+    elif arguments.command == "review":
+        by_key = {item.key: item for item in all_items}
+        unknown = [key for key in arguments.keys if key not in by_key]
+        if unknown or not arguments.keys:
+            print(f"unknown item: {' '.join(unknown) or '(none given)'}", file=sys.stderr)
+            return 1
+        rate([by_key[key] for key in arguments.keys], path, force=True)
+    elif arguments.command == "rate":
         rate(items, path)
-    print(_summary(items, path))
+    print(_summary(len(items), path))
     return 0
 
 

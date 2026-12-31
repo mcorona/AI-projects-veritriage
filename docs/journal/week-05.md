@@ -110,3 +110,31 @@ This entry also covers the ratings of December 28.
 ### Open question
 
 Does the judge agree with the author? The calibration run answers it for the first 24 items.
+
+## December 30, 2026
+
+### Done
+
+- Ran the judge on the calibration split: 19 calls, $0.173, no failed replies, at `claude-sonnet-5-6`
+  with the prompt the author approved. The frozen record is in
+  [`evals/archive/week5-judge-calibration/`](../../evals/archive/week5-judge-calibration/judge-calibration.md).
+- The author rated the 24 rationales three times, each after the task was explained more clearly.
+  The first two attempts are archived with the final one.
+- Added a `review` command to the rating tool so the author can look again at named items without
+  losing the earlier scores.
+
+### Did not work, and why
+
+- The judge gave 2 to every one of the 24 rationales. Agreement with the final ratings is 21 of 24
+  (0.875), above 0.80, but the author rated only 3 items 0 or 1, below the minimum of 4, and the
+  judge missed all 3. The outcome is inconclusive.
+- The first ratings did not follow the rubric. Several items the author first rated 0 were true
+  statements that explained the risk, which the rubric scores 2. The calibration record lists each
+  revision, its date, and its reason.
+- After the report showed the judge's scores, the last review of 8 items was no longer blind. It
+  affects calibration only; the held-out validation has not run and stays blind.
+
+### Open question
+
+What will the held-out validation say? It needs the author to rate 60 rationales and 42 more judge
+calls.
