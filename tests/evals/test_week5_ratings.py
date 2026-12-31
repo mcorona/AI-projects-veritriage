@@ -97,6 +97,30 @@ def test_each_score_is_stored_at_once_and_the_session_continues_later(ratings, i
     assert stored(path)[2] == {"id": items[2].id, "score": 1}
 
 
+def test_items_already_rated_are_not_shown_again(ratings, items, tmp_path, capsys):
+    path = tmp_path / "ratings.jsonl"
+    ratings.rate(items, path, ask=answers("2"))
+    capsys.readouterr()
+
+    ratings.rate(items, path, ask=answers("1", "q"))
+    shown = capsys.readouterr().out
+    assert f"--- 1 of {len(items)} ---" not in shown
+    assert f"--- 2 of {len(items)} ---" in shown
+    assert [(row["id"], row["score"]) for row in stored(path)] == [
+        (items[0].id, 2),
+        (items[1].id, 1),
+    ]
+
+
+def test_a_review_shows_an_item_again_and_the_last_score_counts(ratings, items, tmp_path):
+    path = tmp_path / "calibration.jsonl"
+    ratings.rate(items[:2], path, ask=answers("2", "1"))
+
+    ratings.rate(items[:1], path, ask=answers("0"), force=True)
+    assert ratings.scores(path) == {items[0].id: 0, items[1].id: 1}
+    assert [row["score"] for row in stored(path)] == [2, 1, 0]  # the first score is kept
+
+
 @pytest.mark.parametrize("wrong", ["3", "-1", "", "two", "02"])
 def test_only_the_three_scores_are_accepted(ratings, items, tmp_path, wrong):
     path = tmp_path / "ratings.jsonl"

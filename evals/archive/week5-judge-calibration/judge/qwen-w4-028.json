@@ -1,0 +1,18 @@
+{
+  "cost": "0.017300",
+  "error": null,
+  "model": "claude-sonnet-5-6",
+  "reply": "[2, 2, 2, 2, 2, 2]",
+  "scores": [
+    2,
+    2,
+    2,
+    2,
+    2,
+    2
+  ],
+  "usage": {
+    "input_tokens": 4975,
+    "output_tokens": 735
+  }
+}

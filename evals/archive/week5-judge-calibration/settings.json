@@ -1,0 +1,15 @@
+{
+  "answers_sha256": "2930e0e8da905485759b58366b0269632749fc5db6e6fe8687e94241779c1fc7",
+  "api_version": "2026-10-21",
+  "effort": "medium",
+  "model": "claude-sonnet-5-6",
+  "output_limit": 4096,
+  "prompt_sha256": "5845d3f8263e96ec25dd45098b8bc037435c32444d2a76f39e73fd274b9ac149",
+  "rubric_sent_sha256": "f4992443cad1b765f681ae570e76920692e46b42ab09994e12796a57be9681b8",
+  "rubric_sha256": "7dd2f40c16987fdc6e136a1583d821f1d0db050cd8fade26c86743d1f121a625",
+  "sample": {
+    "calibration": 24,
+    "held-out": 60
+  },
+  "seed": 20261228
+}
